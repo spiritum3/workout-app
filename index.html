@@ -452,24 +452,137 @@ input{font-family:inherit}
   <sc-if value="{{ tabProgress }}" hint-placeholder-val="{{ false }}">
   <div style="position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:54px 0 110px">
     <div style="padding:22px 20px 0">
-      <div style="font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.16em;color:#FF5570">ΤΕΛΕΥΤΑΙΟΙ 2 ΜΗΝΕΣ</div>
+      <div style="font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.16em;color:#FF5570">{{ statHeader }}</div>
       <div style="font:800 30px/1.05 Commissioner,sans-serif;letter-spacing:-.035em;color:#fff;margin-top:10px">Πρόοδος</div>
     </div>
 
     <sc-if value="{{ hasHistory }}" hint-placeholder-val="{{ true }}">
-    <div style="margin:22px 20px 0;background:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.022) 44%,rgba(255,255,255,.01));backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.45);animation:rise .5s cubic-bezier(.2,.7,.3,1) both;border-radius:20px;padding:18px 18px 16px">
+    <div style="display:flex;gap:6px;margin:18px 20px 0">
+      <sc-for list="{{ statRangeOpts }}" as="o" hint-placeholder-count="4">
+        <button type="button" onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button>
+      </sc-for>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 20px 0">
+      <sc-for list="{{ statTiles }}" as="t" hint-placeholder-count="6">
+        <div style="background:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.022));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);border-radius:14px;padding:13px 11px 11px;min-width:0;animation:rise .5s cubic-bezier(.2,.7,.3,1) both">
+          <div style="display:flex;align-items:baseline;gap:2px">
+            <span style="font:800 20px/1 'JetBrains Mono',monospace;color:#fff;letter-spacing:-.05em">{{ t.val }}</span>
+            <span style="font:700 10px/1 'JetBrains Mono',monospace;color:rgba(235,235,245,.4)">{{ t.unit }}</span>
+          </div>
+          <div style="font:600 7.5px/1.25 'JetBrains Mono',monospace;letter-spacing:.08em;color:rgba(235,235,245,.42);margin-top:8px">{{ t.name }}</div>
+          <div style="margin-top:6px;min-height:9px"><span style="{{ t.deltaStyle }}">{{ t.delta }}</span></div>
+        </div>
+      </sc-for>
+    </div>
+    <sc-if value="{{ hasDeltas }}" hint-placeholder-val="{{ true }}">
+      <div style="margin:8px 20px 0;font:500 9px/1.3 'JetBrains Mono',monospace;letter-spacing:.06em;color:rgba(235,235,245,.3)">ΤΑ % ΣΥΓΚΡΙΝΟΥΝ ΜΕ ΤΟ ΑΜΕΣΩΣ ΠΡΟΗΓΟΥΜΕΝΟ ΙΣΟ ΔΙΑΣΤΗΜΑ</div>
+    </sc-if>
+
+    <sc-if value="{{ hasInsights }}" hint-placeholder-val="{{ true }}">
+    <div style="margin:16px 20px 0;background:linear-gradient(140deg,rgba(255,42,82,.13),rgba(255,255,255,.025) 60%);border:1px solid rgba(255,85,112,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 16px 38px rgba(0,0,0,.45);border-radius:20px;padding:16px 18px 6px;animation:rise .5s cubic-bezier(.2,.7,.3,1) both">
+      <div style="font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:#FF8098;margin-bottom:12px">ΤΙ ΔΕΙΧΝΟΥΝ ΤΑ ΔΕΔΟΜΕΝΑ</div>
+      <sc-for list="{{ insights }}" as="n" hint-placeholder-count="3">
+        <div style="display:flex;gap:10px;margin-bottom:11px">
+          <span style="{{ n.dot }}"></span>
+          <div style="font:500 12.5px/1.45 Commissioner,sans-serif;color:rgba(235,235,245,.82);text-wrap:pretty">{{ n.text }}</div>
+        </div>
+      </sc-for>
+    </div>
+    </sc-if>
+
+    <div style="margin:16px 20px 0;background:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.022) 44%,rgba(255,255,255,.01));backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.45);animation:rise .5s cubic-bezier(.2,.7,.3,1) both;border-radius:20px;padding:18px 18px 16px">
       <div style="display:flex;justify-content:space-between;align-items:baseline">
-        <div style="font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:rgba(235,235,245,.4)">ΟΓΚΟΣ ΑΝΑ ΕΒΔΟΜΑΔΑ (t)</div>
+        <div style="font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:rgba(235,235,245,.4)">{{ volTitle }}</div>
         <div style="font:800 16px/1 'JetBrains Mono',monospace;color:#fff;letter-spacing:-.03em">{{ volTotal }}</div>
       </div>
-      <div style="display:flex;align-items:flex-end;gap:6px;height:96px;margin-top:18px">
+      <div style="display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:16px">
         <sc-for list="{{ volBars }}" as="b" hint-placeholder-count="8">
-          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px">
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px">
+            <div style="font:700 7.5px/1 'JetBrains Mono',monospace;color:rgba(235,235,245,.4)">{{ b.val }}</div>
             <div style="{{ b.barStyle }}"></div>
             <div style="{{ b.labStyle }}">{{ b.label }}</div>
           </div>
         </sc-for>
       </div>
+    </div>
+
+    <div style="margin:16px 20px 0;background:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.022) 44%,rgba(255,255,255,.01));backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.45);animation:rise .5s cubic-bezier(.2,.7,.3,1) both;border-radius:20px;padding:18px 18px 16px">
+      <div style="font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:rgba(235,235,245,.4)">ΣΥΝΕΠΕΙΑ</div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <div style="display:flex;flex-direction:column;justify-content:space-between;font:600 7.5px/1 'JetBrains Mono',monospace;color:rgba(235,235,245,.3);padding:1px 0">
+          <span>Δ</span><span>Τ</span><span>Τ</span><span>Π</span><span>Π</span><span>Σ</span><span>Κ</span>
+        </div>
+        <div style="flex:1;min-width:0;display:flex;gap:3px">
+          <sc-for list="{{ heatCols }}" as="c" hint-placeholder-count="12">
+            <div style="flex:1;min-width:0;max-width:22px;display:flex;flex-direction:column;gap:3px">
+              <sc-for list="{{ c.cells }}" as="x" hint-placeholder-count="7">
+                <div style="{{ x.style }}"></div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="font:500 9px/1.4 'JetBrains Mono',monospace;letter-spacing:.06em;color:rgba(235,235,245,.38);margin-top:12px">{{ heatNote }}</div>
+    </div>
+
+    <div style="margin:16px 20px 0;background:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.022) 44%,rgba(255,255,255,.01));backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.45);animation:rise .5s cubic-bezier(.2,.7,.3,1) both;border-radius:20px;padding:18px 18px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div style="font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:rgba(235,235,245,.4)">ΜΥΙΚΕΣ ΟΜΑΔΕΣ</div>
+        <div style="font:600 8px/1 'JetBrains Mono',monospace;letter-spacing:.08em;color:rgba(235,235,245,.3)">{{ groupNote }}</div>
+      </div>
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:11px">
+        <sc-for list="{{ groupRows }}" as="g" hint-placeholder-count="6">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="width:60px;flex:none;font:600 9px/1 'JetBrains Mono',monospace;letter-spacing:.08em;color:rgba(235,235,245,.6)">{{ g.name }}</div>
+            <div style="flex:1;height:7px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden"><div style="{{ g.barStyle }}"></div></div>
+            <div style="{{ g.valStyle }}">{{ g.val }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <sc-if value="{{ hasRpe }}" hint-placeholder-val="{{ true }}">
+    <div style="margin:16px 20px 0;background:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.022) 44%,rgba(255,255,255,.01));backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.45);animation:rise .5s cubic-bezier(.2,.7,.3,1) both;border-radius:20px;padding:18px 18px 16px">
+      <div style="font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:rgba(235,235,245,.4)">ΠΟΣΟ ΔΥΣΚΟΛΑ ΗΤΑΝ ΤΑ ΣΕΤ</div>
+      <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:14px;background:rgba(255,255,255,.06)">
+        <sc-for list="{{ rpeSegs }}" as="r" hint-placeholder-count="3"><div style="{{ r.style }}"></div></sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:9px 12px;margin-top:14px">
+        <sc-for list="{{ rpeLegend }}" as="l" hint-placeholder-count="4">
+          <div style="display:flex;align-items:center;gap:7px">
+            <span style="{{ l.dot }}"></span>
+            <span style="flex:1;font:600 8.5px/1 'JetBrains Mono',monospace;letter-spacing:.08em;color:rgba(235,235,245,.5)">{{ l.label }}</span>
+            <span style="font:700 10px/1 'JetBrains Mono',monospace;color:#fff">{{ l.val }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <div style="margin:16px 20px 0;background:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.022) 44%,rgba(255,255,255,.01));backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.45);animation:rise .5s cubic-bezier(.2,.7,.3,1) both;border-radius:20px;overflow:hidden">
+      <div style="padding:16px 18px 6px;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:rgba(235,235,245,.4)">ΠΡΟΟΔΟΣ ΑΝΑ ΑΣΚΗΣΗ</div>
+      <div style="padding:0 18px 8px;font:400 11px/1.45 Commissioner,sans-serif;color:rgba(235,235,245,.38)">Πρώτη προς τελευταία φορά στο διάστημα, με βάση κιλά × επαναλήψεις (εκτίμηση, όχι στόχος για δοκιμή).</div>
+      <sc-if value="{{ noExRows }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:8px 18px 18px;font:400 12px/1.5 Commissioner,sans-serif;color:rgba(235,235,245,.45)">Χρειάζονται τουλάχιστον 2 προπονήσεις με την ίδια άσκηση σε αυτό το διάστημα.</div>
+      </sc-if>
+      <sc-for list="{{ exRows }}" as="r" hint-placeholder-count="5">
+        <div style="{{ r.rowStyle }}">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="flex:1;min-width:0">
+              <div style="font:600 13.5px/1.2 Commissioner,sans-serif;color:#fff;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.name }}</div>
+              <div style="font:500 8.5px/1.3 'JetBrains Mono',monospace;letter-spacing:.06em;color:rgba(235,235,245,.35);margin-top:5px">{{ r.meta }}</div>
+            </div>
+            <div style="width:62px;flex:none;height:22px;display:flex;align-items:flex-end;gap:2px">
+              <sc-for list="{{ r.spark }}" as="p" hint-placeholder-count="6"><div style="{{ p.style }}"></div></sc-for>
+            </div>
+            <div style="{{ r.tagStyle }}">{{ r.tag }}</div>
+          </div>
+        </div>
+      </sc-for>
+      <sc-if value="{{ hasExMore }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ toggleExMore }}" style="width:100%;border:0;border-top:1px solid rgba(255,255,255,.06);background:transparent;padding:13px;color:#FF8098;font:700 12px/1 Commissioner,sans-serif;cursor:pointer">{{ exMore }}</button>
+      </sc-if>
     </div>
 
     <div style="margin:16px 20px 0;background:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.022) 44%,rgba(255,255,255,.01));backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.45);animation:rise .5s cubic-bezier(.2,.7,.3,1) both;border-radius:20px;overflow:hidden">
@@ -487,6 +600,40 @@ input{font-family:inherit}
           <div style="{{ r.deltaStyle }}">{{ r.delta }}</div>
         </div>
       </sc-for>
+    </div>
+    <div style="margin:16px 20px 0;background:linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.022) 44%,rgba(255,255,255,.01));backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15);border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 16px 38px rgba(0,0,0,.45);animation:rise .5s cubic-bezier(.2,.7,.3,1) both;border-radius:20px;overflow:hidden">
+      <div style="padding:16px 18px 10px;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:rgba(235,235,245,.4)">ΙΣΤΟΡΙΚΟ ΠΡΟΠΟΝΗΣΕΩΝ</div>
+      <sc-for list="{{ logRows }}" as="h" hint-placeholder-count="4">
+        <div>
+          <button type="button" onClick="{{ h.press }}" style="{{ h.rowStyle }}">
+            <div style="width:38px;flex:none;text-align:center">
+              <div style="font:800 17px/1 'JetBrains Mono',monospace;color:#fff;letter-spacing:-.04em">{{ h.day }}</div>
+              <div style="font:600 7.5px/1 'JetBrains Mono',monospace;letter-spacing:.1em;color:rgba(235,235,245,.38);margin-top:4px">{{ h.mon }}</div>
+            </div>
+            <div style="flex:1;min-width:0">
+              <div style="font:600 13.5px/1.2 Commissioner,sans-serif;color:#fff;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ h.name }}</div>
+              <div style="font:500 8.5px/1.3 'JetBrains Mono',monospace;letter-spacing:.06em;color:rgba(235,235,245,.35);margin-top:5px">{{ h.meta }}</div>
+            </div>
+            <sc-if value="{{ h.hasPr }}" hint-placeholder-val="{{ false }}">
+              <div style="flex:none;font:700 9px/1 'JetBrains Mono',monospace;letter-spacing:.06em;padding:5px 7px;border-radius:6px;color:#30D158;background:rgba(48,209,88,.12)">{{ h.prs }}</div>
+            </sc-if>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="rgba(235,235,245,.35)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="{{ h.chev }}"><path d="m9 6 6 6-6 6"></path></svg>
+          </button>
+          <sc-if value="{{ h.open }}" hint-placeholder-val="{{ false }}">
+            <div style="padding:2px 18px 14px 68px;display:flex;flex-direction:column;gap:9px">
+              <sc-for list="{{ h.items }}" as="it" hint-placeholder-count="3">
+                <div>
+                  <div style="font:600 12px/1.25 Commissioner,sans-serif;color:rgba(235,235,245,.85)">{{ it.name }}</div>
+                  <div style="font:500 10px/1.4 'JetBrains Mono',monospace;color:rgba(235,235,245,.42);margin-top:3px">{{ it.sets }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-for>
+      <sc-if value="{{ hasLogMore }}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{ toggleLogMore }}" style="width:100%;border:0;border-top:1px solid rgba(255,255,255,.06);background:transparent;padding:13px;color:#FF8098;font:700 12px/1 Commissioner,sans-serif;cursor:pointer">{{ logMore }}</button>
+      </sc-if>
     </div>
     </sc-if>
 
@@ -1571,6 +1718,271 @@ const loadSets = () => {
   } catch (e) { return blankSets(); }
 };
 
+/* ═══════════ ΑΝΑΛΥΣΗ: όλα τα στατιστικά της «Προόδου» από το ιστορικό ═══════════ */
+const STATS_RANGES = [[4, '4 ΕΒΔ.'], [12, '3 ΜΗΝΕΣ'], [26, '6 ΜΗΝΕΣ'], [0, 'ΟΛΑ']];
+const groupOfName = (() => {
+  let cache = null, ver = null;
+  return (name) => {
+    if (!cache || ver !== BOOK) {
+      cache = {}; ver = BOOK;
+      Object.values((BOOK && BOOK.progs) || {}).forEach(pr => Object.values((pr && pr.days) || {}).forEach(d =>
+        (d.ex || []).forEach(x => { if (x && x.name) cache[x.name] = x.group || 'ΚΟΡΜΟΣ'; })));
+      ABS_EX_ALL.forEach(x => { cache[x.name] = x.group || 'ΚΟΡΜΟΣ'; });
+    }
+    return cache[name] || 'ΑΛΛΟ';
+  };
+})();
+/* Εκτιμώμενη μέγιστη δύναμη (Epley) — μόνο για σύγκριση, όχι για δοκιμή */
+const e1rm = (kg, reps) => kg > 0 && reps > 0 ? kg * (1 + Math.min(reps, 30) / 30) : 0;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fmtDM = (d) => String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0');
+const DAYS_GEN = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
+
+const buildStats = (rangeWeeks, cap, weekTarget) => {
+  const log = loadLog().filter(e => !isNaN(new Date(e.date).getTime()));
+  const now = new Date();
+  const thisMon = mondayOf(now);
+  let weeks = rangeWeeks;
+  if (!weeks) {
+    const first = log.length ? mondayOf(new Date(log[0].date)) : thisMon;
+    weeks = Math.max(1, Math.round((thisMon - first) / (7 * 864e5)) + 1);
+  }
+  const start = addDays(thisMon, -7 * (weeks - 1));
+  const prevStart = addDays(start, -7 * weeks);
+  const inR = log.filter(e => new Date(e.date) >= start);
+  const inPrev = log.filter(e => { const d = new Date(e.date); return d >= prevStart && d < start; });
+
+  const sum = (arr) => {
+    let sets = 0, reps = 0, vol = 0, atCap = 0, kgSets = 0, rpe = [0, 0, 0, 0], dur = 0, durN = 0;
+    arr.forEach(e => {
+      if (e.dur > 0) { dur += e.dur; durN++; }
+      (e.items || []).forEach(it => (it.sets || []).forEach(s => {
+        const kg = numOf(s.kg), r = parseInt(s.reps, 10) || 0;
+        sets++; reps += r; vol += kg * r;
+        if (kg > 0) { kgSets++; if (kg >= cap) atCap++; }
+        rpe[s.rpe >= 1 && s.rpe <= 3 ? s.rpe : 0]++;
+      }));
+    });
+    return { n: arr.length, sets, reps, vol, atCap, kgSets, rpe, dur: durN ? dur / durN : 0 };
+  };
+  const cur = sum(inR), prev = sum(inPrev);
+
+  /* Ανά άσκηση: μία τιμή ανά προπόνηση (καλύτερο σετ) */
+  const exMap = {};
+  log.forEach(e => (e.items || []).forEach(it => {
+    if (!it || !it.name || !(it.sets || []).length) return;
+    let best = 0, bestKg = 0, bestReps = 0, top = null;
+    it.sets.forEach(s => {
+      const kg = numOf(s.kg), r = parseInt(s.reps, 10) || 0;
+      const v = kg > 0 ? e1rm(kg, r) : r;
+      if (v > best) { best = v; top = s; }
+      bestKg = Math.max(bestKg, kg); bestReps = Math.max(bestReps, r);
+    });
+    (exMap[it.name] = exMap[it.name] || []).push({ d: new Date(e.date), v: best, kg: bestKg, top, bw: bestKg === 0 });
+  }));
+  const exRows = Object.keys(exMap).map(name => {
+    const all = exMap[name];
+    const lastBw = all[all.length - 1].bw;
+    /* Σύγκριση μόνο ομοειδών: κιλά με κιλά, σκέτες επαναλήψεις με επαναλήψεις */
+    const pts = all.filter(p => p.d >= start && p.bw === lastBw);
+    if (pts.length < 2) return null;
+    const first = pts[0].v, last = pts[pts.length - 1].v;
+    const delta = first > 0 ? (last - first) / first * 100 : 0;
+    const recent = all.filter(p => p.bw === lastBw).slice(-4);
+    const plateau = recent.length >= 4 && Math.max(...recent.slice(1).map(p => p.v)) <= recent[0].v + 1e-9;
+    const bw = pts[pts.length - 1].bw;
+    const t = pts[pts.length - 1].top || {};
+    return { name, delta, plateau, n: pts.length, bw, first, last, spark: pts.slice(-10).map(p => p.v),
+      best: bw ? (t.reps || '—') + ' ΕΠΑΝ.' : numOf(t.kg) + 'Κ×' + (t.reps || '—'), group: groupOfName(name) };
+  }).filter(Boolean).sort((a, b) => b.delta - a.delta);
+
+  /* Μυϊκές ομάδες: σετ ανά εβδομάδα */
+  const grp = {};
+  GROUP_LABELS.forEach(g => { grp[g[0]] = 0; });
+  inR.forEach(e => (e.items || []).forEach(it => {
+    const g = groupOfName(it.name); grp[g] = (grp[g] || 0) + (it.sets || []).length;
+  }));
+
+  /* Όγκος: μέχρι 13 μπάρες, ομαδοποίηση εβδομάδων όταν το διάστημα είναι μεγάλο */
+  const per = Math.max(1, Math.ceil(weeks / 13));
+  const nb = Math.ceil(weeks / per);
+  const buckets = [];
+  for (let i = 0; i < nb; i++) {
+    const a = addDays(thisMon, -7 * per * (nb - 1 - i)), b = addDays(a, 7 * per);
+    buckets.push({ a, v: inR.concat(inPrev).filter(e => { const d = new Date(e.date); return d >= a && d < b; }).reduce((s, e) => s + (e.volume || 0), 0) });
+  }
+
+  /* Ημερολόγιο: τελευταίες έως 26 εβδομάδες */
+  const hw = Math.min(weeks, 26);
+  const dayVol = {};
+  log.forEach(e => { const k = new Date(e.date).toDateString(); dayVol[k] = (dayVol[k] || 0) + (e.volume || 1); });
+  const mxDay = Math.max(1, ...Object.values(dayVol));
+  const heat = [];
+  for (let w = hw - 1; w >= 0; w--) {
+    const mon = addDays(thisMon, -7 * w);
+    heat.push([0, 1, 2, 3, 4, 5, 6].map(k => { const d = addDays(mon, k); return { d, v: dayVol[d.toDateString()] || 0, future: d > now }; }));
+  }
+  const dow = [0, 0, 0, 0, 0, 0, 0];
+  inR.forEach(e => dow[new Date(e.date).getDay()]++);
+  const activeWeeks = new Set(inR.map(e => mondayOf(new Date(e.date)).getTime())).size;
+
+  return { weeks, start, cur, prev, exRows, grp, buckets, per, heat, mxDay, dow, activeWeeks, inR, weekTarget };
+};
+
+/* Τιμές για το template της «Προόδου» */
+const progressVals = (st, set) => {
+  if (st.tab !== 'progress') return { statTiles: [], insights: [], heatCols: [], groupRows: [], rpeSegs: [], rpeLegend: [], exRows: [], logRows: [], statRangeOpts: [], volBars: [] };
+  const target = Math.max(1, st.days || 3);
+  const S = buildStats(st.statRange, st.cap, target);
+  const { cur, prev } = S;
+  const hasPrev = st.statRange > 0 && prev.n > 0;
+  const green = '#30D158', red = '#FF5570', mute = 'rgba(235,235,245,.35)';
+  const delta = (a, b) => {
+    if (!hasPrev || !b) return { t: '', s: 'display:none' };
+    const p = Math.round((a - b) / b * 100);
+    const c = p > 0 ? green : p < 0 ? red : mute;
+    return { t: (p > 0 ? '+' : p < 0 ? '−' : '±') + Math.abs(p) + '%', s: 'font:700 9px/1 ' + MONO + ';letter-spacing:.04em;color:' + c };
+  };
+  const perWeek = cur.n / S.weeks;
+  const tiles = [
+    { v: String(cur.n), u: '', n: 'ΠΡΟΠΟΝΗΣΕΙΣ', d: delta(cur.n, prev.n) },
+    { v: perWeek.toFixed(1).replace('.', ','), u: '/' + target, n: 'ΑΝΑ ΕΒΔΟΜΑΔΑ', d: { t: Math.min(100, Math.round(perWeek / target * 100)) + '% ΣΤΟΧΟΥ', s: 'font:700 9px/1 ' + MONO + ';letter-spacing:.04em;color:' + (perWeek >= target ? green : mute) } },
+    { v: String(cur.sets), u: '', n: 'ΣΕΤ', d: delta(cur.sets, prev.sets) },
+    { v: cur.reps >= 10000 ? (cur.reps / 1000).toFixed(1) + 'k' : String(cur.reps), u: '', n: 'ΕΠΑΝΑΛΗΨΕΙΣ', d: delta(cur.reps, prev.reps) },
+    { v: (cur.vol / 1000).toFixed(1).replace('.', ','), u: 't', n: 'ΣΥΝΟΛΙΚΟΣ ΟΓΚΟΣ', d: delta(cur.vol, prev.vol) },
+    cur.dur
+      ? { v: String(Math.round(cur.dur)), u: 'λεπ', n: 'ΜΕΣΗ ΔΙΑΡΚΕΙΑ', d: delta(cur.dur, prev.dur) }
+      : { v: cur.n ? String(Math.round(cur.sets / cur.n)) : '—', u: '', n: 'ΣΕΤ / ΠΡΟΠΟΝΗΣΗ', d: delta(cur.n ? cur.sets / cur.n : 0, prev.n ? prev.sets / prev.n : 0) }
+  ];
+
+  /* Μυϊκές ομάδες */
+  const gKeys = GROUP_LABELS.map(g => g[0]).concat(S.grp['ΑΛΛΟ'] ? ['ΑΛΛΟ'] : []);
+  const gw = gKeys.map(k => (S.grp[k] || 0) / S.weeks);
+  const gMax = Math.max(1, ...gw);
+  const groupRows = gKeys.map((k, i) => ({
+    name: k, val: gw[i] ? gw[i].toFixed(1).replace('.', ',') : '—',
+    barStyle: 'height:100%;width:' + Math.round(gw[i] / gMax * 100) + '%;border-radius:3px;background:linear-gradient(90deg,rgba(255,42,82,.45),#FF6F8A)',
+    valStyle: 'width:36px;flex:none;text-align:right;font:700 10px/1 ' + MONO + ';color:' + (gw[i] ? '#FF8098' : 'rgba(235,235,245,.28)')
+  }));
+
+  /* Δυσκολία σετ */
+  const rTot = Math.max(1, cur.sets);
+  const rCols = [['rgba(255,255,255,.14)', 'ΧΩΡΙΣ ΒΑΘΜΟ'], ['#30D158', 'ΕΥΚΟΛΟ'], ['#FFB340', 'ΜΕΤΡΙΟ'], ['#FF2A52', 'ΔΥΣΚΟΛΟ']];
+  const rOrder = [1, 2, 3, 0];
+  const rpeSegs = rOrder.filter(k => cur.rpe[k]).map(k => ({ style: 'height:100%;width:' + (cur.rpe[k] / rTot * 100) + '%;background:' + rCols[k][0] }));
+  const rpeLegend = rOrder.map(k => ({ label: rCols[k][1], val: Math.round(cur.rpe[k] / rTot * 100) + '%', dot: 'width:8px;height:8px;border-radius:2px;flex:none;background:' + rCols[k][0] }));
+
+  /* Πρόοδος ασκήσεων */
+  const exList = st.statAllEx ? S.exRows : S.exRows.slice(0, 6);
+  const exRows = exList.map((r, i) => {
+    const mx = Math.max(...r.spark), mn = Math.min(...r.spark);
+    const p = Math.round(r.delta);
+    const tag = r.plateau ? ['ΣΤΑΣΙΜΟ', '#FFB340', 'rgba(255,179,64,.12)'] : p > 0 ? ['+' + p + '%', green, 'rgba(48,209,88,.12)'] : p < 0 ? ['−' + Math.abs(p) + '%', red, 'rgba(255,85,112,.12)'] : ['±0%', mute, 'rgba(255,255,255,.06)'];
+    return {
+      name: r.name,
+      meta: r.group + ' · ' + r.n + ' ΦΟΡΕΣ · ΚΑΛΥΤΕΡΟ ' + r.best,
+      tag: tag[0],
+      tagStyle: 'flex:none;font:700 9.5px/1 ' + MONO + ';letter-spacing:.04em;padding:5px 7px;border-radius:6px;white-space:nowrap;color:' + tag[1] + ';background:' + tag[2],
+      rowStyle: 'padding:12px 18px' + (i < exList.length - 1 ? ';border-bottom:1px solid rgba(255,255,255,.06)' : ''),
+      spark: r.spark.map((v, j, a) => ({ style: 'flex:1;border-radius:2px;height:' + (mx > mn ? Math.round(4 + (v - mn) / (mx - mn) * 18) : 12) + 'px;background:' + (j === a.length - 1 ? '#FF6F8A' : 'rgba(255,255,255,.16)') }))
+    };
+  });
+
+  /* Ημερολόγιο */
+  const heatCols = S.heat.map(col => ({
+    cells: col.map(c => ({
+      style: 'aspect-ratio:1;width:100%;border-radius:2px;background:' + (c.future ? 'transparent' : c.v ? 'rgba(255,42,82,' + (0.35 + 0.65 * c.v / S.mxDay).toFixed(2) + ')' : 'rgba(255,255,255,.06)') +
+        (c.d.toDateString() === new Date().toDateString() ? ';outline:1px solid rgba(255,255,255,.6)' : '')
+    }))
+  }));
+  const topDow = S.dow.indexOf(Math.max(...S.dow));
+  const heatNote = S.activeWeeks + ' ΑΠΟ ' + S.weeks + ' ΕΒΔΟΜΑΔΕΣ ΜΕ ΠΡΟΠΟΝΗΣΗ' + (cur.n ? ' · ΣΥΧΝΟΤΕΡΑ ' + DAYS_GEN[topDow].toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : '');
+
+  /* Τι δείχνουν τα δεδομένα */
+  const ins = [];
+  const good = '#30D158', warn = '#FFB340', info = '#FF8098';
+  if (cur.n) {
+    if (perWeek >= target) ins.push([good, 'Πιάνεις τον στόχο σου: ' + perWeek.toFixed(1).replace('.', ',') + ' προπονήσεις την εβδομάδα (στόχος ' + target + ').']);
+    else ins.push([warn, 'Κάνεις κατά μέσο όρο ' + perWeek.toFixed(1).replace('.', ',') + ' προπονήσεις την εβδομάδα, ο στόχος σου είναι ' + target + '.']);
+    const best = S.exRows.find(r => r.delta > 0);
+    if (best) ins.push([good, 'Μεγαλύτερη βελτίωση: ' + best.name + ' (+' + Math.round(best.delta) + '% ' + (best.bw ? 'σε επαναλήψεις' : 'σε εκτιμώμενη δύναμη') + ').']);
+    const plat = S.exRows.filter(r => r.plateau);
+    if (plat.length) ins.push([warn, plat.length === 1 ? 'Η άσκηση ' + plat[0].name + ' δεν έχει βελτιωθεί στις 3 τελευταίες φορές. Δοκίμασε 1–2 επαναλήψεις παραπάνω ή πιο αργό tempo.' : plat.length + ' ασκήσεις δεν έχουν βελτιωθεί στις 3 τελευταίες φορές (' + plat.slice(0, 3).map(r => r.name).join(', ') + ').']);
+    if (cur.kgSets) {
+      const capPct = Math.round(cur.atCap / cur.kgSets * 100);
+      if (capPct >= 30) ins.push([info, 'Το ' + capPct + '% των σετ με βάρος είναι ήδη στο όριο των ' + st.cap + ' κιλών. Από εδώ η πρόοδος έρχεται από επαναλήψεις και έλεγχο, όχι από κιλά.']);
+    }
+    const rated = cur.rpe[1] + cur.rpe[2] + cur.rpe[3];
+    if (rated >= 6) {
+      if (cur.rpe[1] / rated >= 0.6) ins.push([info, 'Το ' + Math.round(cur.rpe[1] / rated * 100) + '% των σετ τα βαθμολογείς «Εύκολο». Μπορείς να προσθέσεις επαναλήψεις.']);
+      else if (cur.rpe[3] / rated >= 0.4) ins.push([warn, 'Το ' + Math.round(cur.rpe[3] / rated * 100) + '% των σετ είναι «Δύσκολο». Πρόσεξε την ξεκούραση και μην ανεβάζεις φορτίο.']);
+    } else if (cur.sets >= 10) ins.push([mute, 'Βαθμολόγησε τη δυσκολία των σετ (Εύκολο/Μέτριο/Δύσκολο) για πιο ακριβή ανάλυση.']);
+    const lo = gKeys.filter(k => k !== 'ΑΛΛΟ').map((k, i) => [k, gw[i]]).sort((a, b) => a[1] - b[1]);
+    const known = cur.sets - (S.grp['ΑΛΛΟ'] || 0);
+    if (known >= cur.sets * 0.7 && lo.length && lo[lo.length - 1][1] > 0 && lo[0][1] < lo[lo.length - 1][1] * 0.4)
+      ins.push([info, 'Ανισορροπία: ' + lo[0][0] + ' ' + lo[0][1].toFixed(1).replace('.', ',') + ' σετ/εβδ., ενώ ' + lo[lo.length - 1][0] + ' ' + lo[lo.length - 1][1].toFixed(1).replace('.', ',') + ' σετ/εβδ.']);
+  }
+  const insights = ins.map(([c, t]) => ({ text: t, dot: 'width:6px;height:6px;border-radius:50%;flex:none;margin-top:6px;background:' + c }));
+
+  /* Όγκος */
+  const bmx = Math.max(1, ...S.buckets.map(b => b.v));
+  const volBars = S.buckets.map((b, i, a) => ({
+    label: (a.length <= 8 || (a.length - 1 - i) % 2 === 0) ? fmtDM(b.a) : '',
+    val: b.v ? (b.v / 1000).toFixed(1) : '',
+    barStyle: 'width:100%;height:' + Math.max(3, Math.round(b.v / bmx * 78)) + 'px;background:' + (i === a.length - 1 ? 'linear-gradient(#ff6f8a,#FF2A52)' : 'rgba(255,255,255,.14)') + ';border-radius:3px',
+    labStyle: 'font:600 8px/1 ' + MONO + ';letter-spacing:.02em;white-space:nowrap;color:' + (i === a.length - 1 ? 'rgba(255,140,165,.9)' : 'rgba(235,235,245,.3)')
+  }));
+
+  /* Ιστορικό */
+  const logRows = S.inR.slice().reverse().slice(0, st.statAllLog ? 200 : 8).map((e, i) => {
+    const d = new Date(e.date);
+    const open = st.openLog === e.date;
+    const rated = [];
+    (e.items || []).forEach(it => (it.sets || []).forEach(s => { if (s.rpe) rated.push(s.rpe); }));
+    return {
+      day: String(d.getDate()).padStart(2, '0'), mon: ['ΙΑΝ', 'ΦΕΒ', 'ΜΑΡ', 'ΑΠΡ', 'ΜΑΪ', 'ΙΟΥΝ', 'ΙΟΥΛ', 'ΑΥΓ', 'ΣΕΠ', 'ΟΚΤ', 'ΝΟΕ', 'ΔΕΚ'][d.getMonth()],
+      name: e.name || 'Προπόνηση',
+      meta: (e.sets || 0) + ' ΣΕΤ · ' + ((e.volume || 0) / 1000).toFixed(1) + 't' + (e.dur ? ' · ' + e.dur + "'" : '') + (rated.length ? ' · ' + ['', 'ΕΥΚΟΛΗ', 'ΜΕΤΡΙΑ', 'ΔΥΣΚΟΛΗ'][Math.round(rated.reduce((a, b) => a + b, 0) / rated.length)] : ''),
+      prs: (e.prs || []).length ? (e.prs.length + ' PR') : '',
+      hasPr: !!(e.prs || []).length,
+      open, press: () => set({ openLog: open ? null : e.date }),
+      chev: 'flex:none;transition:transform .2s;transform:rotate(' + (open ? 90 : 0) + 'deg)',
+      rowStyle: 'width:100%;display:flex;align-items:center;gap:12px;background:transparent;border:0;padding:12px 18px;cursor:pointer;text-align:left' + (i ? ';border-top:1px solid rgba(255,255,255,.06)' : ''),
+      items: (e.items || []).map(it => ({
+        name: it.name,
+        sets: (it.sets || []).map(s => (numOf(s.kg) ? s.kg + '×' : '') + (s.reps || '—')).join('  ·  '),
+        pr: (e.prs || []).indexOf(it.name) >= 0
+      }))
+    };
+  });
+
+  return {
+    statHeader: st.statRange ? 'ΤΕΛΕΥΤΑΙΕΣ ' + S.weeks + ' ΕΒΔΟΜΑΔΕΣ' : 'ΑΠΟ ΤΗΝ ΑΡΧΗ · ' + S.weeks + ' ΕΒΔΟΜΑΔΕΣ',
+    statRangeOpts: STATS_RANGES.map(([w, l]) => ({
+      label: l,
+      pick: () => { try { localStorage.setItem('liftmate.statRange', String(w)); } catch (e) {} set({ statRange: w, openLog: null }); },
+      style: 'flex:1;height:32px;border-radius:9px;cursor:pointer;font:700 9.5px/1 ' + MONO + ';letter-spacing:.08em;white-space:nowrap;' + (st.statRange === w ? 'background:rgba(255,42,82,.16);border:1px solid rgba(255,85,112,.5);color:#FF8098' : 'background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:rgba(235,235,245,.5)')
+    })),
+    statTiles: tiles.map(t => ({ val: t.v, unit: t.u, name: t.n, delta: t.d.t, deltaStyle: t.d.s })),
+    hasDeltas: hasPrev,
+    insights, hasInsights: insights.length > 0,
+    volTitle: S.per === 1 ? 'ΟΓΚΟΣ ΑΝΑ ΕΒΔΟΜΑΔΑ (t)' : 'ΟΓΚΟΣ ΑΝΑ ' + S.per + ' ΕΒΔΟΜΑΔΕΣ (t)',
+    volTotal: (cur.vol / 1000).toFixed(1) + 't',
+    volBars,
+    heatCols, heatNote,
+    groupRows, groupNote: 'ΜΕΣΟΣ ΟΡΟΣ ΣΕΤ ΑΝΑ ΕΒΔΟΜΑΔΑ',
+    rpeSegs, rpeLegend, hasRpe: cur.sets > 0,
+    exRows, hasExRows: exRows.length > 0, noExRows: exRows.length === 0,
+    exMore: S.exRows.length > 6 ? (st.statAllEx ? 'Λιγότερες' : 'Όλες οι ασκήσεις (' + S.exRows.length + ')') : '',
+    hasExMore: S.exRows.length > 6,
+    toggleExMore: () => set({ statAllEx: !st.statAllEx }),
+    logRows, hasLogRows: logRows.length > 0,
+    logMore: S.inR.length > 8 ? (st.statAllLog ? 'Λιγότερες' : 'Όλες οι προπονήσεις (' + S.inR.length + ')') : '',
+    hasLogMore: S.inR.length > 8,
+    toggleLogMore: () => set({ statAllLog: !st.statAllLog })
+  };
+};
+
 class Component extends DCLogic {
   state = {
     screen: 'boot',
@@ -1594,6 +2006,10 @@ class Component extends DCLogic {
     detail: null,
     notes: (() => { try { return JSON.parse(localStorage.getItem('liftmate.notes') || '{}'); } catch (e) { return {}; } })(),
     history: loadLog().length,
+    statRange: (() => { try { const v = parseInt(localStorage.getItem('liftmate.statRange') || '12', 10); return [0, 4, 12, 26].indexOf(v) >= 0 ? v : 12; } catch (e) { return 12; } })(),
+    statAllEx: false,
+    statAllLog: false,
+    openLog: null,
     profileName: (() => { try { return localStorage.getItem('liftmate.name') || ''; } catch (e) { return ''; } })(),
     pAge: (() => { try { return localStorage.getItem('liftmate.age') || ''; } catch (e) { return ''; } })(),
     pWeight: (() => { try { return localStorage.getItem('liftmate.weight') || ''; } catch (e) { return ''; } })(),
@@ -1805,7 +2221,15 @@ class Component extends DCLogic {
             toggle: () => {
               if (!on && overCap && !window.confirm('Έβαλες ' + kgN + ' κιλά — πάνω από το όριο των ' + st.cap + ' κιλών του καρδιολόγου.\n\nΝα καταχωρηθεί έτσι το σετ;')) return;
               this.upd(i, j, { done: !on });
-              if (!on) { this.setState({ rest }); this._sound('done'); }
+              if (!on) {
+                /* Διάρκεια: από το πρώτο ως το τελευταίο σετ της προπόνησης */
+                try {
+                  const t = Date.now(), s0 = +localStorage.getItem('liftmate.started') || 0;
+                  if (!s0 || t - s0 > 6 * 36e5) localStorage.setItem('liftmate.started', String(t));
+                  localStorage.setItem('liftmate.lastSet', String(t));
+                } catch (e) {}
+                this.setState({ rest }); this._sound('done');
+              }
             },
             rpe1: () => this.upd(i, j, { rpe: 1 }),
             rpe2: () => this.upd(i, j, { rpe: 2 }),
@@ -2251,15 +2675,7 @@ class Component extends DCLogic {
           badgeStyle: 'flex:none;font:700 9px/1 ' + MONO + ';letter-spacing:.1em;padding:5px 8px;border-radius:6px;white-space:nowrap;color:' + (done ? '#30D158' : on ? '#FF5570' : 'rgba(235,235,245,.35)') + ';background:' + (done ? 'rgba(48,209,88,.12)' : on ? 'rgba(255,42,82,.14)' : 'rgba(255,255,255,.05)')
         };
       }),
-      volTotal: (weeklyVol(8).reduce((a, x) => a + x.v, 0) / 1000).toFixed(1),
-      volBars: (() => {
-        const w = weeklyVol(8), mx = Math.max(1, ...w.map(x => x.v));
-        return w.map((x, i) => ({
-          label: x.label,
-          barStyle: 'width:100%;height:' + Math.max(3, Math.round(x.v / mx * 78)) + 'px;background:' + (i === w.length - 1 ? 'linear-gradient(#ff6f8a,#FF2A52)' : 'rgba(255,255,255,.14)') + ';border-radius:3px',
-          labStyle: 'font:600 8.5px/1 ' + MONO + ';letter-spacing:.06em;color:' + (i === w.length - 1 ? 'rgba(255,140,165,.9)' : 'rgba(235,235,245,.3)')
-        }));
-      })(),
+      ...progressVals(st, (p) => this.setState(p)),
       prRows: (() => {
         const names = new Set(); loadLog().forEach(e => (e.items || []).forEach(it => names.add(it.name)));
         const rows = [...names].map(n => { const b = bestPerf(n); return { ex: n, kgN: b.kg, date: b.date }; })
@@ -2611,9 +3027,16 @@ class Component extends DCLogic {
           if (prev > 0 && mine > prev) prs.push(it.name);
         });
         const log = loadLog();
+        let dur = 0;
+        try {
+          const s0 = +localStorage.getItem('liftmate.started') || 0, s1 = +localStorage.getItem('liftmate.lastSet') || 0;
+          const m = Math.round((s1 - s0) / 60000);
+          if (s0 && s1 && m >= 3 && m <= 240) dur = m + 2;
+          localStorage.removeItem('liftmate.started'); localStorage.removeItem('liftmate.lastSet');
+        } catch (e) {}
         log.push({ date: new Date().toISOString(), prog: st.prog, dayId: curDay,
           name: workoutOf(st.prog, curDay).name, sets: doneSets, totalSets,
-          reps, volume: Math.round(volume), items, prs });
+          reps, volume: Math.round(volume), items, prs, ...(dur ? { dur } : {}) });
         saveLog(log);
         clearSetsFor(setsKey());
         /* Προχώρα αυτόματα στην επόμενη μέρα του προγράμματος */
