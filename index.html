@@ -1431,11 +1431,12 @@ const weekStreak = () => {
   const log = loadLog();
   if (!log.length) return 0;
   const weeks = new Set(log.map(e => mondayOf(new Date(e.date)).getTime()).filter(t => !isNaN(t)));
-  let cur = mondayOf(new Date()).getTime();
-  const W = 7 * 864e5;
-  if (!weeks.has(cur)) cur -= W;
+  /* Βήμα με ημερολόγιο (όχι 7×24 ώρες), για να μη σπάει το σερί στην αλλαγή ώρας */
+  const cur = mondayOf(new Date());
+  const back = () => cur.setDate(cur.getDate() - 7);
+  if (!weeks.has(cur.getTime())) back();
   let n = 0;
-  while (weeks.has(cur)) { n++; cur -= W; }
+  while (weeks.has(cur.getTime())) { n++; back(); }
   return n;
 };
 /* Πόστη εβδομάδα προπόνησης είναι — μετράει από την πρώτη καταγραφή */
@@ -1911,7 +1912,12 @@ class Component extends DCLogic {
           }
           return this.setState({ step: st.step + 1 });
         }
-        try { localStorage.setItem('liftmate.onboarded', '1'); } catch (e) {}
+        try {
+          localStorage.setItem('liftmate.goal', st.goal);
+          localStorage.setItem('liftmate.days', String(st.days));
+          localStorage.setItem('liftmate.cap', String(st.cap));
+          localStorage.setItem('liftmate.onboarded', '1');
+        } catch (e) {}
         this.setState({ screen: 'dash' });
       },
       introBack: () => this.setState(s => ({ step: Math.max(0, s.step - 1) })),
@@ -2362,7 +2368,7 @@ class Component extends DCLogic {
         const log = loadLog();
         const week = thisWeekLog();
         const strk = weekStreak();
-        const target = Math.max(1, dayIdsOf(st.prog).length);
+        const target = Math.max(1, st.days || dayIdsOf(st.prog).length);
         const wkTons = week.reduce((a, e) => a + (e.volume || 0), 0) / 1000;
         const monthAgo = Date.now() - 30 * 864e5;
         const prs = log.filter(e => new Date(e.date).getTime() >= monthAgo).reduce((a, e) => a + (e.prs || []).length, 0);
@@ -2395,7 +2401,8 @@ class Component extends DCLogic {
         const target = Math.max(1, st.days || ids.length);
         const wkSets = week.reduce((a, e) => a + (e.sets || 0), 0);
         const wkVol = week.reduce((a, e) => a + (e.volume || 0), 0);
-        const setTarget = Math.max(1, ids.reduce((a, id) => a + workoutOf(st.prog, id).ex.reduce((b, x) => b + x.sets, 0), 0));
+        const cycleSets = ids.reduce((a, id) => a + workoutOf(st.prog, id).ex.reduce((b, x) => b + x.sets, 0), 0);
+        const setTarget = Math.max(1, Math.round(cycleSets / Math.max(1, ids.length) * target));
         const bestVol = Math.max(1, ...weeklyVol(8).map(x => x.v * 1000));
         const strk = weekStreak();
         /* Λωρίδα εβδομάδας: τι όντως έκανες κάθε μέρα αυτή την εβδομάδα */
