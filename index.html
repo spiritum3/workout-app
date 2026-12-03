@@ -627,6 +627,7 @@ input{font-family:inherit}
                   <div style="font:500 10px/1.4 'JetBrains Mono',monospace;color:rgba(235,235,245,.42);margin-top:3px">{{ it.sets }}</div>
                 </div>
               </sc-for>
+              <button type="button" onClick="{{ h.del }}" style="align-self:flex-start;margin-top:4px;height:32px;padding:0 12px;background:rgba(255,42,82,.08);border:1px solid rgba(255,85,112,.35);border-radius:9px;color:#FF8098;font:700 11px/1 Commissioner,sans-serif;cursor:pointer">Διαγραφή προπόνησης</button>
             </div>
           </sc-if>
         </div>
@@ -1575,6 +1576,16 @@ const thisWeekLog = () => {
   const mon = mondayOf(new Date()).getTime();
   return loadLog().filter(e => { const t = new Date(e.date).getTime(); return !isNaN(t) && t >= mon; });
 };
+/* Προπονήσεις που μετράνε για τον στόχο: μία ανά μέρα προγράμματος ανά ημερολογιακή μέρα,
+   ώστε διπλή αποθήκευση της ίδιας προπόνησης να μη φουσκώνει το ποσοστό */
+const uniqueSessions = (arr) => {
+  const seen = new Set();
+  return arr.filter(e => {
+    const k = new Date(e.date).toDateString() + '|' + (e.dayId || e.name || '');
+    if (seen.has(k)) return false;
+    seen.add(k); return true;
+  });
+};
 /* Σερί: συνεχόμενες εβδομάδες με τουλάχιστον μία προπόνηση (μετράει και η τρέχουσα αν έχει) */
 const weekStreak = () => {
   const log = loadLog();
@@ -1751,8 +1762,8 @@ const buildStats = (rangeWeeks, cap, weekTarget) => {
   }
   const start = addDays(thisMon, -7 * (weeks - 1));
   const prevStart = addDays(start, -7 * weeks);
-  const inR = log.filter(e => new Date(e.date) >= start);
-  const inPrev = log.filter(e => { const d = new Date(e.date); return d >= prevStart && d < start; });
+  const inR = uniqueSessions(log.filter(e => new Date(e.date) >= start));
+  const inPrev = uniqueSessions(log.filter(e => { const d = new Date(e.date); return d >= prevStart && d < start; }));
 
   const sum = (arr) => {
     let sets = 0, reps = 0, vol = 0, atCap = 0, kgSets = 0, rpe = [0, 0, 0, 0], dur = 0, durN = 0;
@@ -1948,6 +1959,13 @@ const progressVals = (st, set) => {
       prs: (e.prs || []).length ? (e.prs.length + ' PR') : '',
       hasPr: !!(e.prs || []).length,
       open, press: () => set({ openLog: open ? null : e.date }),
+      del: () => {
+        if (!window.confirm('Διαγραφή της προπόνησης «' + (e.name || 'Προπόνηση') + '» της ' + d.toLocaleDateString('el-GR') + ' από το ιστορικό;\n\nΔεν αναιρείται.')) return;
+        const all = loadLog();
+        const k = all.findIndex(x => x.date === e.date);
+        if (k >= 0) { all.splice(k, 1); saveLog(all); }
+        set({ openLog: null, history: all.length });
+      },
       chev: 'flex:none;transition:transform .2s;transform:rotate(' + (open ? 90 : 0) + 'deg)',
       rowStyle: 'width:100%;display:flex;align-items:center;gap:12px;background:transparent;border:0;padding:12px 18px;cursor:pointer;text-align:left' + (i ? ';border-top:1px solid rgba(255,255,255,.06)' : ''),
       items: (e.items || []).map(it => ({
@@ -2781,7 +2799,7 @@ class Component extends DCLogic {
       })),
       badges: (() => {
         const log = loadLog();
-        const week = thisWeekLog();
+        const week = uniqueSessions(thisWeekLog());
         const strk = weekStreak();
         const target = weekTargetOf(st.prog);
         const wkTons = week.reduce((a, e) => a + (e.volume || 0), 0) / 1000;
@@ -2811,7 +2829,7 @@ class Component extends DCLogic {
         const now = new Date();
         const wk = String(trainingWeek()).padStart(2, '0');
         const log = loadLog();
-        const week = thisWeekLog();
+        const week = uniqueSessions(thisWeekLog());
         const ids = dayIdsOf(st.prog);
         const target = weekTargetOf(st.prog);
         const wkSets = week.reduce((a, e) => a + (e.sets || 0), 0);
@@ -3015,6 +3033,13 @@ class Component extends DCLogic {
       /* Το «Τέλος προπόνησης» δείχνει μόνο τη σύνοψη — η καταγραφή γίνεται με την Αποθήκευση */
       finish: () => this.setState({ screen: 'summary' }),
       saveSummary: () => {
+        /* Προστασία από διπλό πάτημα: η ίδια μέρα δεν ξανακαταγράφεται μέσα σε 2 λεπτά */
+        if (this._saving) return;
+        const lastE = loadLog().slice(-1)[0];
+        if (lastE && lastE.dayId === curDay && lastE.prog === st.prog && Date.now() - new Date(lastE.date).getTime() < 120000) {
+          this.setState({ screen: 'dash', tab: 'today' }); return;
+        }
+        this._saving = true; setTimeout(() => { this._saving = false; }, 1500);
         const items = st.ex.map((e, i) => ({
           name: (DATA[i] || {}).name || ('Άσκηση ' + (i + 1)),
           sets: e.sets.filter(x => x.done).map(x => ({ kg: String(x.kg || ''), reps: String(x.reps || ''), rpe: x.rpe || null }))
