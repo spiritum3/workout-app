@@ -1438,6 +1438,8 @@ const loadProg = () => { try { const v = localStorage.getItem('liftmate.prog'); 
 /* Ανθεκτικά σε σβησμένο/άκυρο id προγράμματος ή μέρας — πέφτουν πάντα στο πρώτο διαθέσιμο */
 const progOf = (prog) => PROGRAMS[prog] || PROGRAMS[BOOK.order[0]] || { order: [], days: {} };
 const dayIdsOf = (prog) => progOf(prog).order || [];
+/* Στόχος εβδομάδας = όσες μέρες έχει το ενεργό πρόγραμμα */
+const weekTargetOf = (prog) => Math.max(1, dayIdsOf(prog).length || 3);
 const EMPTY_DAY = { name: '—', group: 'UPPER', tag: '#1', ex: [] };
 /* Σήμα μέρας: UP / LO με τον αριθμό της, ΚΟΡ για τη μέρα κορμού */
 const dayMark = (w) => w && w.group === 'CORE' ? 'ΚΟΡ'
@@ -1832,7 +1834,7 @@ const buildStats = (rangeWeeks, cap, weekTarget) => {
 /* Τιμές για το template της «Προόδου» */
 const progressVals = (st, set) => {
   if (st.tab !== 'progress') return { statTiles: [], insights: [], heatCols: [], groupRows: [], rpeSegs: [], rpeLegend: [], exRows: [], logRows: [], statRangeOpts: [], volBars: [] };
-  const target = Math.max(1, st.days || 3);
+  const target = weekTargetOf(st.prog);
   const S = buildStats(st.statRange, st.cap, target);
   const { cur, prev } = S;
   const hasPrev = st.statRange > 0 && prev.n > 0;
@@ -2759,11 +2761,8 @@ class Component extends DCLogic {
             try { localStorage.setItem('liftmate.goal', opts[i2]); } catch (e) {}
             this.setState({ goal: opts[i2] });
           } },
-        { l: 'Ημέρες', h: 'Στόχος προπονήσεων ανά εβδομάδα', v: st.days + '×', press: () => {
-            const n = st.days >= 6 ? 2 : st.days + 1;
-            try { localStorage.setItem('liftmate.days', String(n)); } catch (e) {}
-            this.setState({ days: n });
-          } },
+        { l: 'Ημέρες', h: 'Στόχος ανά εβδομάδα: όσες μέρες έχει το πρόγραμμά σου', v: weekTargetOf(st.prog) + '×',
+          press: () => this.setState({ tab: 'plan', screen: 'dash' }) },
         { l: 'Ξεκούραση', h: 'Χρονόμετρο μετά από κάθε σετ', v: st.restDef + '″', press: () => {
             const opts = [60, 90, 120, 150, 180];
             const n = opts[(opts.indexOf(st.restDef) + 1) % opts.length];
@@ -2784,7 +2783,7 @@ class Component extends DCLogic {
         const log = loadLog();
         const week = thisWeekLog();
         const strk = weekStreak();
-        const target = Math.max(1, st.days || dayIdsOf(st.prog).length);
+        const target = weekTargetOf(st.prog);
         const wkTons = week.reduce((a, e) => a + (e.volume || 0), 0) / 1000;
         const monthAgo = Date.now() - 30 * 864e5;
         const prs = log.filter(e => new Date(e.date).getTime() >= monthAgo).reduce((a, e) => a + (e.prs || []).length, 0);
@@ -2814,7 +2813,7 @@ class Component extends DCLogic {
         const log = loadLog();
         const week = thisWeekLog();
         const ids = dayIdsOf(st.prog);
-        const target = Math.max(1, st.days || ids.length);
+        const target = weekTargetOf(st.prog);
         const wkSets = week.reduce((a, e) => a + (e.sets || 0), 0);
         const wkVol = week.reduce((a, e) => a + (e.volume || 0), 0);
         const cycleSets = ids.reduce((a, id) => a + workoutOf(st.prog, id).ex.reduce((b, x) => b + x.sets, 0), 0);
