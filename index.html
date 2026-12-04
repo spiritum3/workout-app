@@ -368,7 +368,7 @@ input{font-family:inherit}
 
     <div style="margin:20px 20px 96px;display:flex;gap:9px;align-items:flex-start;border-top:1px solid rgba(255,255,255,.07);padding-top:16px">
       <span style="color:rgba(235,235,245,.3);flex:none;margin-top:1px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-5M12 8h.01"></path></svg></span>
-      <span style="font:400 12px/1.55 Commissioner,sans-serif;color:rgba(235,235,245,.42);letter-spacing:-.005em">Όριο 20 κιλά ανά άσκηση · συνεχής αναπνοή · 3-4 επαναλήψεις ρεζέρβα. <button type="button" onClick="{{ openGuide }}" style="background:transparent;border:0;padding:0;color:#FF8098;font:inherit;text-decoration:underline;cursor:pointer">Οδηγός ασφαλείας →</button></span>
+      <span style="font:400 12px/1.55 Commissioner,sans-serif;color:rgba(235,235,245,.42);letter-spacing:-.005em">{{ capLine }} · συνεχής αναπνοή · 3-4 επαναλήψεις ρεζέρβα. <button type="button" onClick="{{ openGuide }}" style="background:transparent;border:0;padding:0;color:#FF8098;font:inherit;text-decoration:underline;cursor:pointer">Οδηγός ασφαλείας →</button></span>
     </div>
   </div>
 
@@ -1715,6 +1715,29 @@ const saveSetsFor = (key, ex) => {
 const clearSetsFor = (key) => {
   try { const m = loadSetsMap(); delete m[key]; localStorage.setItem(SETS_KEY, JSON.stringify(m)); } catch (e) {}
 };
+/* Μετά από αλλαγή στο πρόγραμμα: τα σετ που έχεις ήδη γράψει ακολουθούν την άσκησή τους (με βάση το όνομα),
+   ακόμα κι αν άλλαξε η σειρά, προστέθηκε/αφαιρέθηκε άσκηση ή άλλαξε ο αριθμός σετ */
+const dayExList = (key) => {
+  const i = key.indexOf('|'); const p = key.slice(0, i), id = key.slice(i + 1);
+  const pr = PROGRAMS[p];
+  if (!pr || !pr.days || !pr.days[id]) return null;
+  return pr.days[id].ex.concat(absExOf(absKey(p, id)));
+};
+const reconcileSets = (before, sets, after) => {
+  if (!Array.isArray(before) || !Array.isArray(sets) || !Array.isArray(after) || sets.length !== before.length) return null;
+  const used = new Set();
+  return after.map(d => {
+    const blank = () => ({ done: false, kg: String(d.kg), reps: String(d.reps), rpe: 0 });
+    const i = before.findIndex((x, j) => !used.has(j) && x.name === d.name);
+    if (i < 0) return { sets: Array.from({ length: d.sets }, blank) };
+    used.add(i);
+    const a = before[i], old = (sets[i] && Array.isArray(sets[i].sets)) ? sets[i].sets : [];
+    let lastDone = -1; old.forEach((x, j) => { if (x && x.done) lastDone = j; });
+    const out = old.slice(0, Math.max(d.sets, lastDone + 1)).map(x => (!x.done && x.kg === String(a.kg) && x.reps === String(a.reps)) ? { ...x, kg: String(d.kg), reps: String(d.reps) } : x);
+    while (out.length < d.sets) out.push(blank());
+    return { ...sets[i], sets: out };
+  });
+};
 const loadSets = () => {
   try {
     const m = loadSetsMap();
@@ -1773,7 +1796,7 @@ const buildStats = (rangeWeeks, cap, weekTarget) => {
       (e.items || []).forEach(it => (it.sets || []).forEach(s => {
         const kg = numOf(s.kg), r = parseInt(s.reps, 10) || 0;
         sets++; reps += r; vol += kg * r;
-        if (kg > 0) { kgSets++; if (kg >= cap) atCap++; }
+        if (kg > 0) { kgSets++; if (cap > 0 && kg >= cap) atCap++; }
         rpe[s.rpe >= 1 && s.rpe <= 3 ? s.rpe : 0]++;
       }));
     });
@@ -2016,7 +2039,7 @@ class Component extends DCLogic {
     step: 0,
     goal: (() => { try { return localStorage.getItem('liftmate.goal') || 'Δύναμη'; } catch (e) { return 'Δύναμη'; } })(),
     days: (() => { try { return parseInt(localStorage.getItem('liftmate.days') || '4', 10) || 4; } catch (e) { return 4; } })(),
-    cap: (() => { try { return parseInt(localStorage.getItem('liftmate.cap') || '20', 10) || 20; } catch (e) { return 20; } })(),
+    cap: (() => { try { const raw = localStorage.getItem('liftmate.cap'); const n = parseInt(raw === null ? '20' : raw, 10); return isNaN(n) || n < 0 ? 20 : n; } catch (e) { return 20; } })(),
     rest: 0,
     mapSide: 'upper',
     ex: loadSets(),
@@ -2095,14 +2118,27 @@ class Component extends DCLogic {
 
   /* Κάθε αλλαγή στα προγράμματα περνάει από εδώ: γράψε στο βιβλίο, ξαναφόρτωσε τα δεδομένα της ημέρας */
   _book(fn) {
+    const key = setsKey(), map = loadSetsMap(), before = {};
+    Object.keys(map).concat([key]).forEach(k => { const l = dayExList(k); if (l) before[k] = clone(l); });
     fn(BOOK);
     this._renumber();
     saveBook();
+    /* Τα αποθηκευμένα σετ των άλλων ημερών προσαρμόζονται κι αυτά· μέρες που σβήστηκαν φεύγουν */
+    Object.keys(map).forEach(k => {
+      if (k === key) return;
+      const r = reconcileSets(before[k], map[k], dayExList(k) || undefined);
+      if (r) map[k] = r; else delete map[k];
+    });
+    try { localStorage.setItem(SETS_KEY, JSON.stringify(map)); } catch (e) {}
     DATA = activeDATA();
+    const nKey = setsKey();
     this.setState(s => {
-      const ex = (Array.isArray(s.ex) && s.ex.length === DATA.length) ? s.ex : blankSets();
-      if (ex !== s.ex) this._persist(ex);
-      return { rev: (s.rev || 0) + 1, ex };
+      let ex;
+      if (nKey !== key) { try { localStorage.setItem('liftmate.dayId', activeDayId()); } catch (e) {} ex = loadSets(); }
+      else ex = reconcileSets(before[key], s.ex, dayExList(key) || undefined) || blankSets();
+      if (!Array.isArray(ex) || ex.length !== DATA.length) ex = blankSets();
+      this._persist(ex);
+      return { rev: (s.rev || 0) + 1, ex, dayId: activeDayId(), detail: null };
     });
   }
 
@@ -2119,7 +2155,7 @@ class Component extends DCLogic {
   _pickProg(k) {
     if (k === this.state.prog || !PROGRAMS[k]) return;
     const m = progMeta(k);
-    if (!m.safe && !window.confirm('Το «' + m.name + '» ΔΕΝ έχει τα όρια ασφαλείας του γιατρού (όριο 20 κιλών, προειδοποιήσεις).\n\nΣυνέχισε ΜΟΝΟ αν ο καρδιολόγος έχει αφαιρέσει τα όρια. Συνεχίζουμε;')) return;
+    if (!m.safe && !window.confirm('Το «' + m.name + '» ΔΕΝ έχει τα όρια ασφαλείας του γιατρού (' + (this.state.cap > 0 ? 'όριο ' + this.state.cap + ' κιλών, ' : '') + 'προειδοποιήσεις).\n\nΣυνέχισε ΜΟΝΟ αν ο καρδιολόγος έχει αφαιρέσει τα όρια. Συνεχίζουμε;')) return;
     const first = queueDay(k);
     try {
       localStorage.setItem('liftmate.prog', k);
@@ -2238,7 +2274,7 @@ class Component extends DCLogic {
         sets: e.sets.map((s, j) => {
           const on = s.done;
           const kgN = parseFloat(String(s.kg).replace(',', '.')) || 0;
-          const overCap = kgN > st.cap;
+          const overCap = st.cap > 0 && kgN > st.cap;
           const rpeBtn = (n) => `flex:1;height:32px;${s.rpe === n ? 'background:linear-gradient(158deg,rgba(255,255,255,.26),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.5);' : 'background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);'}border-radius:8px;color:${s.rpe === n ? '#FF8098' : 'rgba(235,235,245,.6)'};font:600 12px/1 ${UI};letter-spacing:-.01em;cursor:pointer;white-space:nowrap`;
           return {
             label: `0${j + 1}`,
@@ -2357,8 +2393,8 @@ class Component extends DCLogic {
         label: String(n), pick: () => this.setState({ days: n }),
         style: optStyle(st.days === n)
       })),
-      capOpts: [10, 15, 20, 25].map(n => ({
-        label: n + ' kg', pick: () => this.setState({ cap: n }),
+      capOpts: [10, 15, 20, 25, 0].map(n => ({
+        label: n ? n + ' kg' : 'Χωρίς', pick: () => this.setState({ cap: n }),
         style: optStyle(st.cap === n)
       })),
       introNext: () => {
@@ -2487,7 +2523,7 @@ class Component extends DCLogic {
       openGuide: () => this.setState({ guide: true }),
       closeGuide: () => this.setState({ guide: false }),
       guideRules: [
-        { t: 'ΟΡΙΟ ΒΑΡΟΥΣ', x: 'Μέχρι ' + st.cap + ' κιλά ανά άσκηση. Αν γράψεις περισσότερα, η εφαρμογή σε προειδοποιεί πριν καταχωρήσει το σετ.', c: '#FF8098', warn: true },
+        { t: 'ΟΡΙΟ ΒΑΡΟΥΣ', x: st.cap > 0 ? 'Μέχρι ' + st.cap + ' κιλά ανά άσκηση. Αν γράψεις περισσότερα, η εφαρμογή σε προειδοποιεί πριν καταχωρήσει το σετ.' : 'Δεν έχεις ορίσει όριο κιλών. Αν ο γιατρός σου έχει δώσει όριο, βάλ’ το από «Εγώ» → «Όριο βάρους».', c: '#FF8098', warn: true },
         { t: 'ΑΝΑΠΝΟΗ', x: 'Ποτέ κράτημα αναπνοής (Valsalva). Εκπνοή στην προσπάθεια, εισπνοή στην επιστροφή — σε κάθε επανάληψη, και στις ισομετρικές όπως η σανίδα.', c: '#FF8098', warn: true },
         { t: 'ΟΧΙ ΜΕΧΡΙ ΑΠΟΤΥΧΙΑ', x: 'Κάθε σετ τελειώνει με 3-4 επαναλήψεις ρεζέρβα. Αν δεν είσαι σίγουρος ότι θα έβγαζες άλλες 3, σταμάτα το σετ.', c: '#FF8098', warn: true },
         { t: 'ΧΩΡΙΣ ΕΝΤΟΝΟ ΣΦΙΞΙΜΟ', x: 'Απόφυγε το δυνατό σφίξιμο λαβής και το «ζόρισμα» με κρατημένη ανάσα. Η κίνηση μένει ελεγχόμενη, χωρίς φόρα.', c: 'rgba(235,235,245,.4)' },
@@ -2521,10 +2557,10 @@ class Component extends DCLogic {
             if (v === null || !v.trim()) return;
             this._book(b => { b.progs[peId].meta.mark = v.trim().slice(0, 4).toUpperCase(); });
           } },
-        { label: 'Όρια ασφαλείας', hint: 'Όριο 20 κιλών και προειδοποιήσεις', value: progMeta(peId).safe ? 'ΝΑΙ' : 'ΟΧΙ', rowStyle: fieldRow(true), valStyle: fieldVal,
+        { label: 'Όρια ασφαλείας', hint: st.cap > 0 ? 'Όριο ' + st.cap + ' κιλών και προειδοποιήσεις' : 'Προειδοποιήσεις ασφαλείας', value: progMeta(peId).safe ? 'ΝΑΙ' : 'ΟΧΙ', rowStyle: fieldRow(true), valStyle: fieldVal,
           press: () => {
             const cur = progMeta(peId).safe;
-            if (cur && !window.confirm('Θα αφαιρεθούν τα όρια ασφαλείας από αυτό το πρόγραμμα.\n\nΟ καρδιολόγος σου έχει δώσει όριο 20 κιλά και απαγόρευση κρατήματος αναπνοής. Συνεχίζουμε;')) return;
+            if (cur && !window.confirm('Θα αφαιρεθούν τα όρια ασφαλείας από αυτό το πρόγραμμα.\n\nΟ καρδιολόγος σου έχει δώσει ' + (st.cap > 0 ? 'όριο ' + st.cap + ' κιλά και ' : '') + 'απαγόρευση κρατήματος αναπνοής. Συνεχίζουμε;')) return;
             this._book(b => { b.progs[peId].meta.safe = !cur; });
           } }
       ],
@@ -2798,11 +2834,11 @@ class Component extends DCLogic {
         this.setState({ ex, history: 0, screen: 'dash', tab: 'me' });
       },
       settings: [
-        { l: 'Όριο βάρους', h: 'Μέγιστο ανά άσκηση', v: st.cap + ' KG', press: () => {
-            const v = window.prompt('Όριο κιλών ανά άσκηση:', String(st.cap));
+        { l: 'Όριο βάρους', h: 'Μέγιστο ανά άσκηση', v: st.cap > 0 ? st.cap + ' KG' : 'ΧΩΡΙΣ ΟΡΙΟ', press: () => {
+            const v = window.prompt('Όριο κιλών ανά άσκηση (0 = χωρίς όριο):', String(st.cap));
             if (v === null) return; const n = parseInt(v, 10);
-            if (!isNaN(n) && n > 0 && n <= 300) { try { localStorage.setItem('liftmate.cap', String(n)); } catch (e) {} this.setState({ cap: n }); }
-            else window.alert('Γράψε έναν αριθμό κιλών από 1 έως 300.');
+            if (!isNaN(n) && n >= 0 && n <= 300) { try { localStorage.setItem('liftmate.cap', String(n)); } catch (e) {} this.setState({ cap: n }); }
+            else window.alert('Γράψε έναν αριθμό κιλών από 1 έως 300, ή 0 για χωρίς όριο.');
           } },
         { l: 'Πρόγραμμα', h: 'Αλλαγή & επεξεργασία από το Πλάνο', v: progName(st.prog),
           press: () => this.setState({ tab: 'plan', screen: 'dash' }) },
@@ -2853,7 +2889,8 @@ class Component extends DCLogic {
         markStyle: 'font:800 17px/1 ' + MONO + ';letter-spacing:-.03em;color:' + (b.on ? '#FF5570' : 'rgba(235,235,245,.22)'),
         nameStyle: 'font:600 8.5px/1.25 ' + MONO + ';letter-spacing:.08em;text-align:center;color:' + (b.on ? 'rgba(235,235,245,.7)' : 'rgba(235,235,245,.28)')
       })),
-      capLabel: st.cap + 'KG',
+      capLabel: st.cap > 0 ? st.cap + 'KG' : '∞',
+      capLine: st.cap > 0 ? 'Όριο ' + st.cap + ' κιλά ανά άσκηση' : 'Χωρίς όριο κιλών',
       progMark: progMeta(st.prog).mark,
       /* ---- Αληθινοί μετρητές αρχικής: όλα από το ιστορικό και το ενεργό πρόγραμμα ---- */
       ...(() => {
@@ -3042,7 +3079,7 @@ class Component extends DCLogic {
         st.ex.forEach(e => e.sets.forEach(s => {
           if (!s.done) return;
           const k = parseFloat(String(s.kg).replace(',', '.')) || 0;
-          if (k > st.cap) overs.push(k);
+          if (st.cap > 0 && k > st.cap) overs.push(k);
         }));
         const ids = dayIdsOf(st.prog);
         const nx = ids[(Math.max(0, ids.indexOf(curDay)) + 1) % ids.length];
@@ -3059,7 +3096,7 @@ class Component extends DCLogic {
           sumNoteIconStyle: 'color:rgba(235,235,245,.45);flex:none;margin-top:1px'
         };
         return {
-          sumNote: 'Έμεινες μέσα στο όριο των ' + st.cap + ' κιλών σε κάθε σετ.' + nextTxt,
+          sumNote: (st.cap > 0 ? 'Έμεινες μέσα στο όριο των ' + st.cap + ' κιλών σε κάθε σετ.' : 'Μπράβο, ολοκλήρωσες ' + doneSets + ' σετ.') + nextTxt,
           sumNoteStyle: box('rgba(48,209,88,.09)', 'rgba(48,209,88,.22)'),
           sumNoteIconStyle: 'color:#30D158;flex:none;margin-top:1px'
         };
