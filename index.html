@@ -705,7 +705,7 @@ input{font-family:inherit}
       </sc-for>
     </div>
 
-    <button type="button" onClick="{{ resetAll }}" style="margin:12px 20px 0;width:calc(100% - 40px);height:46px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:14px;color:rgba(235,235,245,.6);font:700 12px/1 Commissioner,sans-serif;letter-spacing:-.01em;cursor:pointer;text-align:left;padding:0 16px" style-hover="border-color:rgba(255,85,112,.5);color:#FF5570">Μηδενισμός καταγραφών</button>
+    <button type="button" onClick="{{ resetAll }}" style="margin:12px 20px 0;width:calc(100% - 40px);height:46px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:14px;color:rgba(235,235,245,.6);font:700 12px/1 Commissioner,sans-serif;letter-spacing:-.01em;cursor:pointer;text-align:left;padding:0 16px" style-hover="border-color:rgba(255,85,112,.5);color:#FF5570">Καθάρισμα σετ σε εξέλιξη</button>
 
     <div style="margin:16px 20px 0;font:600 9.5px/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:rgba(235,235,245,.4)">ΔΙΑΚΡΙΣΕΙΣ</div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 20px 0">
@@ -1589,7 +1589,7 @@ const uniqueSessions = (arr) => {
 };
 /* Σερί: συνεχόμενες εβδομάδες με τουλάχιστον μία προπόνηση (μετράει και η τρέχουσα αν έχει) */
 const weekStreak = () => {
-  const log = loadLog();
+  const log = uniqueSessions(loadLog());
   if (!log.length) return 0;
   const weeks = new Set(log.map(e => mondayOf(new Date(e.date)).getTime()).filter(t => !isNaN(t)));
   /* Βήμα με ημερολόγιο (όχι 7×24 ώρες), για να μη σπάει το σερί στην αλλαγή ώρας */
@@ -1633,7 +1633,7 @@ const bestPerf = (name) => {
 const weeklyVol = (n) => {
   const out = [], now = new Date(); const day = (now.getDay() + 6) % 7;
   const monday = new Date(now); monday.setHours(0,0,0,0); monday.setDate(monday.getDate() - day);
-  const log = loadLog();
+  const log = uniqueSessions(loadLog());
   for (let i = n - 1; i >= 0; i--) {
     const a = new Date(monday); a.setDate(a.getDate() - i * 7);
     const b = new Date(a); b.setDate(b.getDate() + 7);
@@ -1753,7 +1753,7 @@ const fmtDM = (d) => String(d.getDate()).padStart(2, '0') + '.' + String(d.getMo
 const DAYS_GEN = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
 
 const buildStats = (rangeWeeks, cap, weekTarget) => {
-  const log = loadLog().filter(e => !isNaN(new Date(e.date).getTime()));
+  const log = uniqueSessions(loadLog().filter(e => !isNaN(new Date(e.date).getTime())));
   const now = new Date();
   const thisMon = mondayOf(now);
   let weeks = rangeWeeks;
@@ -2130,13 +2130,18 @@ class Component extends DCLogic {
   }
 
   componentDidMount() {
+    /* Χρονόμετρο ξεκούρασης με πραγματική ώρα λήξης: συνεχίζει σωστά
+       ακόμα κι αν κλειδώσει η οθόνη ή η εφαρμογή πάει στο παρασκήνιο */
     this._t = setInterval(() => {
       this.setState(s => {
-        if (s.rest <= 0) return null;
-        if (s.rest === 1) this._sound('rest');
-        return { rest: s.rest - 1 };
+        if (s.rest <= 0 || !this._restEnd) return null;
+        const left = Math.max(0, Math.ceil((this._restEnd - Date.now()) / 1000));
+        if (left === s.rest) return null;
+        if (left === 0) { this._restEnd = 0; this._sound('rest'); }
+        this._fromTick = true;
+        return { rest: left };
       });
-    }, 1000);
+    }, 500);
     this._warmAudio();
     const t0 = Date.now(), DUR = 1700;
     this._b = setInterval(() => {
@@ -2149,6 +2154,14 @@ class Component extends DCLogic {
       clearInterval(this._b);
       this.setState(s => (s.screen === 'boot' ? { screen: this._next(), boot: 100 } : null));
     }, DUR + 300);
+  }
+  componentDidUpdate() {
+    /* Κάθε αλλαγή του χρονομέτρου που δεν ήρθε από το «τικ» (έναρξη, +30″, 1:00…3:00): νέα ώρα λήξης */
+    const r = this.state.rest;
+    if (r === this._lastRest) return;
+    this._lastRest = r;
+    if (this._fromTick) { this._fromTick = false; return; }
+    this._restEnd = r > 0 ? Date.now() + r * 1000 : 0;
   }
   componentWillUnmount() { clearInterval(this._t); clearInterval(this._b); clearTimeout(this._bt); }
 
@@ -2185,7 +2198,7 @@ class Component extends DCLogic {
       GROUP_LABELS.forEach(g => { acc[g[0]] = 0; });
       let other = 0;
       const add = (key, n) => { if (!n) return; if (acc[key] !== undefined) acc[key] += n; else other += n; };
-      thisWeekLog().forEach(e => (e.items || []).forEach(it => add(gOf[it.name], (it.sets || []).length)));
+      uniqueSessions(thisWeekLog()).forEach(e => (e.items || []).forEach(it => add(gOf[it.name], (it.sets || []).length)));
       st.ex.forEach((e, i) => add((DATA[i] || {}).group || 'ΚΟΡΜΟΣ', e.sets.filter(x => x.done).length));
       return { acc, other, total: GROUP_LABELS.reduce((a, g) => a + acc[g[0]], 0) + other };
     })();
@@ -2435,8 +2448,12 @@ class Component extends DCLogic {
         this.setState({ pe: id, pd: null, xf: null, xi: null });
       },
       bookBackup: () => {
-        const txt = JSON.stringify(BOOK);
-        const done = () => window.alert('Το αντίγραφο αντιγράφηκε. Επικόλλησέ το σε ένα σημείωμα για να το κρατήσεις.');
+        /* Πλήρες αντίγραφο: προγράμματα + ιστορικό προπονήσεων + σημειώσεις + ρυθμίσεις */
+        const keep = {};
+        ['liftmate.notes', 'liftmate.cap', 'liftmate.rest', 'liftmate.goal', 'liftmate.name', 'liftmate.age', 'liftmate.weight', 'liftmate.height', 'liftmate.prog', 'liftmate.queue', 'liftmate.abs']
+          .forEach(k => { try { const v = localStorage.getItem(k); if (v !== null) keep[k] = v; } catch (e) {} });
+        const txt = JSON.stringify({ liftmateBackup: 2, book: BOOK, log: loadLog(), keep });
+        const done = () => window.alert('Το αντίγραφο (προγράμματα + ιστορικό ' + loadLog().length + ' προπονήσεων) αντιγράφηκε. Επικόλλησέ το σε ένα σημείωμα για να το κρατήσεις.');
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => window.prompt('Αντίγραψε το κείμενο:', txt));
           else window.prompt('Αντίγραψε το κείμενο:', txt);
@@ -2447,13 +2464,22 @@ class Component extends DCLogic {
         if (!v) return;
         let b = null;
         try { b = JSON.parse(v); } catch (e) {}
+        /* Νέα μορφή {book, log, keep} ή παλιά (μόνο προγράμματα) */
+        const full = b && b.liftmateBackup ? b : null;
+        if (full) b = full.book;
         if (!validBook(b)) { window.alert('Το κείμενο δεν είναι έγκυρο αντίγραφο.'); return; }
-        if (!window.confirm('Θα αντικατασταθούν ΟΛΑ τα προγράμματα από το αντίγραφο. Συνεχίζουμε;')) return;
+        const nLog = full && Array.isArray(full.log) ? full.log.length : 0;
+        if (!window.confirm('Θα αντικατασταθούν ΟΛΑ τα προγράμματα' + (full ? ' και το ιστορικό (' + nLog + ' προπονήσεις)' : '') + ' από το αντίγραφο. Συνεχίζουμε;')) return;
+        if (full) {
+          if (Array.isArray(full.log)) saveLog(full.log.filter(e => e && e.date));
+          Object.keys(full.keep || {}).forEach(k => { if (/^liftmate\./.test(k)) { try { localStorage.setItem(k, String(full.keep[k])); } catch (e) {} } });
+        }
         BOOK = b;
         this._book(() => {});
         const first = BOOK.order[0];
         try { localStorage.setItem('liftmate.prog', PROGRAMS[st.prog] ? st.prog : first); localStorage.removeItem('liftmate.dayId'); } catch (e) {}
-        this.setState({ prog: PROGRAMS[st.prog] ? st.prog : first, pe: null, pd: null, xf: null, xi: null });
+        this.setState({ prog: PROGRAMS[st.prog] ? st.prog : first, pe: null, pd: null, xf: null, xi: null, history: loadLog().length });
+        if (full) window.alert('Η επαναφορά ολοκληρώθηκε. Κλείσε και άνοιξε ξανά την εφαρμογή για να φορτωθούν όλες οι ρυθμίσεις.');
       },
 
       /* ---- Οθόνη: οδηγός ασφαλείας ---- */
@@ -2766,6 +2792,7 @@ class Component extends DCLogic {
       noHistory: !(st.history > 0 || doneSets > 0 || loadLog().length > 0),
       historyNote: st.history > 0 ? st.history + (st.history === 1 ? ' ΠΡΟΠΟΝΗΣΗ ΚΑΤΑΓΕΓΡΑΜΜΕΝΗ' : ' ΠΡΟΠΟΝΗΣΕΙΣ ΚΑΤΑΓΕΓΡΑΜΜΕΝΕΣ') : '',
       resetAll: () => {
+        if (!window.confirm('Θα σβηστούν τα σετ που έχεις τσεκάρει στις προπονήσεις που δεν έχεις αποθηκεύσει ακόμα.\n\nΤο ιστορικό και τα ρεκόρ σου ΔΕΝ σβήνονται. Συνεχίζουμε;')) return;
         const ex = blankSets();
         try { localStorage.removeItem(SETS_KEY); localStorage.removeItem('liftmate.history'); } catch (e) {}
         this.setState({ ex, history: 0, screen: 'dash', tab: 'me' });
@@ -2813,7 +2840,7 @@ class Component extends DCLogic {
         const weeks = new Set(log.map(e => mondayOf(new Date(e.date)).getTime()).filter(t => !isNaN(t))).size;
         return [
           { m: strk + '×', n: 'ΣΕΡΙ ΕΒΔΟΜΑΔΩΝ', on: strk >= 2 },
-          { m: String(log.length), n: 'ΠΡΟΠΟΝΗΣΕΙΣ', on: log.length > 0 },
+          { m: String(uniqueSessions(log).length), n: 'ΠΡΟΠΟΝΗΣΕΙΣ', on: log.length > 0 },
           { m: String(prs), n: 'ΡΕΚΟΡ ΜΗΝΑ', on: prs > 0 },
           { m: wkTons.toFixed(1) + 't', n: 'ΟΓΚΟΣ ΕΒΔ.', on: wkTons > 0 },
           { m: Math.min(100, Math.round(week.length / target * 100)) + '%', n: 'ΤΕΛΕΙΑ ΕΒΔ.', on: week.length >= target },
@@ -2867,7 +2894,7 @@ class Component extends DCLogic {
           dateLine: DAYS_EL[now.getDay()] + ' · ΕΒΔΟΜΑΔΑ ' + wk,
           weekLine: 'ΕΒΔΟΜΑΔΑ ' + wk + ' · ' + progMeta(st.prog).name.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
           sumDateLine: DAYS_FULL[now.getDay()] + ' · ΕΒΔΟΜΑΔΑ ' + wk,
-          totalWorkouts: log.length,
+          totalWorkouts: uniqueSessions(log).length,
           weekDone: week.length,
           weekTarget: target,
           weekPct: Math.min(100, Math.round(week.length / target * 100)),
