@@ -1581,6 +1581,7 @@ const thisWeekLog = () => {
 const uniqueSessions = (arr) => {
   const seen = new Set();
   return arr.filter(e => {
+    if (!((e.sets || 0) > 0 || (e.items || []).some(it => (it.sets || []).length))) return false;
     const k = new Date(e.date).toDateString() + '|' + (e.dayId || e.name || '');
     if (seen.has(k)) return false;
     seen.add(k); return true;
@@ -1839,7 +1840,10 @@ const buildStats = (rangeWeeks, cap, weekTarget) => {
   inR.forEach(e => dow[new Date(e.date).getDay()]++);
   const activeWeeks = new Set(inR.map(e => mondayOf(new Date(e.date)).getTime())).size;
 
-  return { weeks, start, cur, prev, exRows, grp, buckets, per, heat, mxDay, dow, activeWeeks, inR, weekTarget };
+  /* Οι μέσοι όροι μετράνε μόνο τις εβδομάδες από την πρώτη προπόνηση και μετά */
+  const firstMon = log.length ? mondayOf(new Date(log[0].date)) : thisMon;
+  const effWeeks = Math.max(1, Math.min(weeks, Math.round((thisMon - firstMon) / (7 * 864e5)) + 1));
+  return { weeks, effWeeks, start, cur, prev, exRows, grp, buckets, per, heat, mxDay, dow, activeWeeks, inR, weekTarget };
 };
 
 /* Τιμές για το template της «Προόδου» */
@@ -1856,7 +1860,7 @@ const progressVals = (st, set) => {
     const c = p > 0 ? green : p < 0 ? red : mute;
     return { t: (p > 0 ? '+' : p < 0 ? '−' : '±') + Math.abs(p) + '%', s: 'font:700 9px/1 ' + MONO + ';letter-spacing:.04em;color:' + c };
   };
-  const perWeek = cur.n / S.weeks;
+  const perWeek = cur.n / S.effWeeks;
   const tiles = [
     { v: String(cur.n), u: '', n: 'ΠΡΟΠΟΝΗΣΕΙΣ', d: delta(cur.n, prev.n) },
     { v: perWeek.toFixed(1).replace('.', ','), u: '/' + target, n: 'ΑΝΑ ΕΒΔΟΜΑΔΑ', d: { t: Math.min(100, Math.round(perWeek / target * 100)) + '% ΣΤΟΧΟΥ', s: 'font:700 9px/1 ' + MONO + ';letter-spacing:.04em;color:' + (perWeek >= target ? green : mute) } },
@@ -1870,7 +1874,7 @@ const progressVals = (st, set) => {
 
   /* Μυϊκές ομάδες */
   const gKeys = GROUP_LABELS.map(g => g[0]).concat(S.grp['ΑΛΛΟ'] ? ['ΑΛΛΟ'] : []);
-  const gw = gKeys.map(k => (S.grp[k] || 0) / S.weeks);
+  const gw = gKeys.map(k => (S.grp[k] || 0) / S.effWeeks);
   const gMax = Math.max(1, ...gw);
   const groupRows = gKeys.map((k, i) => ({
     name: k, val: gw[i] ? gw[i].toFixed(1).replace('.', ',') : '—',
@@ -1909,13 +1913,14 @@ const progressVals = (st, set) => {
     }))
   }));
   const topDow = S.dow.indexOf(Math.max(...S.dow));
-  const heatNote = S.activeWeeks + ' ΑΠΟ ' + S.weeks + ' ΕΒΔΟΜΑΔΕΣ ΜΕ ΠΡΟΠΟΝΗΣΗ' + (cur.n ? ' · ΣΥΧΝΟΤΕΡΑ ' + DAYS_GEN[topDow].toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : '');
+  const heatNote = S.activeWeeks + ' ΑΠΟ ' + S.effWeeks + ' ΕΒΔΟΜΑΔΕΣ ΜΕ ΠΡΟΠΟΝΗΣΗ' + (cur.n ? ' · ΣΥΧΝΟΤΕΡΑ ' + DAYS_GEN[topDow].toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : '');
 
   /* Τι δείχνουν τα δεδομένα */
   const ins = [];
   const good = '#30D158', warn = '#FFB340', info = '#FF8098';
   if (cur.n) {
-    if (perWeek >= target) ins.push([good, 'Πιάνεις τον στόχο σου: ' + perWeek.toFixed(1).replace('.', ',') + ' προπονήσεις την εβδομάδα (στόχος ' + target + ').']);
+    if (S.effWeeks === 1) ins.push([perWeek >= target ? good : info, 'Αυτή την εβδομάδα: ' + cur.n + ' από ' + target + ' προπονήσεις.']);
+    else if (perWeek >= target) ins.push([good, 'Πιάνεις τον στόχο σου: ' + perWeek.toFixed(1).replace('.', ',') + ' προπονήσεις την εβδομάδα (στόχος ' + target + ').']);
     else ins.push([warn, 'Κάνεις κατά μέσο όρο ' + perWeek.toFixed(1).replace('.', ',') + ' προπονήσεις την εβδομάδα, ο στόχος σου είναι ' + target + '.']);
     const best = S.exRows.find(r => r.delta > 0);
     if (best) ins.push([good, 'Μεγαλύτερη βελτίωση: ' + best.name + ' (+' + Math.round(best.delta) + '% ' + (best.bw ? 'σε επαναλήψεις' : 'σε εκτιμώμενη δύναμη') + ').']);
@@ -1932,7 +1937,7 @@ const progressVals = (st, set) => {
     } else if (cur.sets >= 10) ins.push([mute, 'Βαθμολόγησε τη δυσκολία των σετ (Εύκολο/Μέτριο/Δύσκολο) για πιο ακριβή ανάλυση.']);
     const lo = gKeys.filter(k => k !== 'ΑΛΛΟ').map((k, i) => [k, gw[i]]).sort((a, b) => a[1] - b[1]);
     const known = cur.sets - (S.grp['ΑΛΛΟ'] || 0);
-    if (known >= cur.sets * 0.7 && lo.length && lo[lo.length - 1][1] > 0 && lo[0][1] < lo[lo.length - 1][1] * 0.4)
+    if (S.activeWeeks >= 2 && known >= cur.sets * 0.7 && lo.length && lo[lo.length - 1][1] > 0 && lo[0][1] < lo[lo.length - 1][1] * 0.4)
       ins.push([info, 'Ανισορροπία: ' + lo[0][0] + ' ' + lo[0][1].toFixed(1).replace('.', ',') + ' σετ/εβδ., ενώ ' + lo[lo.length - 1][0] + ' ' + lo[lo.length - 1][1].toFixed(1).replace('.', ',') + ' σετ/εβδ.']);
   }
   const insights = ins.map(([c, t]) => ({ text: t, dot: 'width:6px;height:6px;border-radius:50%;flex:none;margin-top:6px;background:' + c }));
@@ -3031,10 +3036,15 @@ class Component extends DCLogic {
         };
       })(),
       /* Το «Τέλος προπόνησης» δείχνει μόνο τη σύνοψη — η καταγραφή γίνεται με την Αποθήκευση */
-      finish: () => this.setState({ screen: 'summary' }),
+      finish: () => {
+        if (!doneSets) { window.alert('Τσέκαρε τουλάχιστον ένα σετ (✓) για να κλείσεις την προπόνηση.'); return; }
+        this.setState({ screen: 'summary' });
+      },
       saveSummary: () => {
         /* Προστασία από διπλό πάτημα: η ίδια μέρα δεν ξανακαταγράφεται μέσα σε 2 λεπτά */
         if (this._saving) return;
+        /* Άδεια προπόνηση δεν καταγράφεται και δεν μετράει στον στόχο */
+        if (!doneSets) { this.setState({ screen: 'workout' }); return; }
         const lastE = loadLog().slice(-1)[0];
         if (lastE && lastE.dayId === curDay && lastE.prog === st.prog && Date.now() - new Date(lastE.date).getTime() < 120000) {
           this.setState({ screen: 'dash', tab: 'today' }); return;
