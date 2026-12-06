@@ -2767,22 +2767,22 @@ class Component extends DCLogic {
         return mins < 60 ? '~' + mins + '′' : '~' + (mins / 60).toFixed(1) + 'ω';
       })(),
       /* Οι πραγματικές μέρες του ενεργού προγράμματος — tap για να μπεις στην προπόνηση */
-      planDays: dayIdsOf(st.prog).map((id) => {
+      planDays: (() => { const wk = new Set(uniqueSessions(thisWeekLog()).filter(e => e.prog === st.prog).map(e => e.dayId)); return dayIdsOf(st.prog).map((id) => {
         const w = workoutOf(st.prog, id);
-        const on = id === qDay, done = false;
+        const on = id === qDay, done = !on && wk.has(id);
         const groups = [...new Set(w.ex.map(e => e.group).filter(Boolean))];
         return {
           day: dayMark(w),
           name: w.name,
           focus: groups.slice(0, 4).join(' · ') || (w.ex.reduce((a, e) => a + e.sets, 0) + ' σετ'),
-          badge: w.ex.length + ' ΑΣΚ.',
+          badge: done ? '✓ ΕΓΙΝΕ' : w.ex.length + ' ΑΣΚ.',
           open: () => this._openDay(id, on),
           cardStyle: 'cursor:pointer;animation:rise .5s cubic-bezier(.2,.7,.3,1) both;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 14px 32px rgba(0,0,0,.4);background:' + (on ? 'linear-gradient(140deg,rgba(255,42,82,.22),rgba(255,255,255,.03) 60%)' : 'linear-gradient(158deg,rgba(255,255,255,.075),rgba(255,255,255,.018))') + ';border:1px solid ' + (on ? 'rgba(255,85,112,.45)' : 'rgba(255,255,255,.1)') + ';border-radius:16px;padding:14px 16px',
           dayStyle: 'width:38px;height:38px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:11px;background:' + (on ? '#FF2A52' : 'rgba(255,255,255,.06)') + ';border:1px solid ' + (on ? 'transparent' : 'rgba(255,255,255,.08)') + ';font:700 9.5px/1 ' + MONO + ';letter-spacing:.06em;color:' + (on ? '#fff' : 'rgba(235,235,245,.55)'),
           titleStyle: 'font:700 14.5px/1.15 Commissioner,sans-serif;letter-spacing:-.02em;color:' + (done ? 'rgba(235,235,245,.45)' : '#fff'),
           badgeStyle: 'flex:none;font:700 9px/1 ' + MONO + ';letter-spacing:.1em;padding:5px 8px;border-radius:6px;white-space:nowrap;color:' + (done ? '#30D158' : on ? '#FF5570' : 'rgba(235,235,245,.35)') + ';background:' + (done ? 'rgba(48,209,88,.12)' : on ? 'rgba(255,42,82,.14)' : 'rgba(255,255,255,.05)')
         };
-      }),
+      }); })(),
       ...progressVals(st, (p) => this.setState(p)),
       prRows: (() => {
         const names = new Set(); loadLog().forEach(e => (e.items || []).forEach(it => names.add(it.name)));
@@ -3145,6 +3145,7 @@ class Component extends DCLogic {
           sets: e.sets.filter(x => x.done).map(x => ({ kg: String(x.kg || ''), reps: String(x.reps || ''), rpe: x.rpe || null }))
         })).filter(x => x.sets.length);
         const prs = items.filter(it => isNewPr(it.name, it.sets)).map(it => it.name);
+        const qBefore = queueDay(st.prog);
         const log = loadLog();
         let dur = 0;
         try {
@@ -3158,9 +3159,14 @@ class Component extends DCLogic {
           reps, volume: Math.round(volume), items, prs, ...(dur ? { dur } : {}) });
         saveLog(log);
         clearSetsFor(setsKey());
-        /* Προχώρα αυτόματα στην επόμενη μέρα του προγράμματος */
+        /* Επόμενη μέρα: η πρώτη στη σειρά που δεν έχει γίνει αυτή την εβδομάδα. Αν έκανες μια μέρα εκτός σειράς,
+           αυτή που ήταν στη σειρά δεν πηδιέται· αν τις έκανες όλες, συνεχίζει κανονικά τον κύκλο */
         const ids = dayIdsOf(st.prog);
-        const nx = ids[(Math.max(0, ids.indexOf(curDay)) + 1) % ids.length];
+        const doneWk = new Set(uniqueSessions(thisWeekLog()).filter(e => e.prog === st.prog).map(e => e.dayId));
+        const from = qBefore === curDay || ids.indexOf(qBefore) < 0 ? ids.indexOf(curDay) + 1 : ids.indexOf(qBefore);
+        let nx = null;
+        for (let k = 0; k < ids.length && !nx; k++) { const c = ids[(Math.max(0, from) + k) % ids.length]; if (!doneWk.has(c)) nx = c; }
+        if (!nx) nx = ids[(Math.max(0, ids.indexOf(curDay)) + 1) % ids.length];
         setQueue(st.prog, nx);
         try { localStorage.setItem('liftmate.dayId', nx); } catch (e) {}
         DATA = activeDATA();
