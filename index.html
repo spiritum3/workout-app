@@ -147,11 +147,9 @@ input{font-family:inherit}
           </sc-for>
         </sc-if>
         <sc-if value="{{ showDays }}" hint-placeholder-val="{{ false }}">
-          <div style="display:flex;gap:10px">
-            <sc-for list="{{ dayOpts }}" as="o" hint-placeholder-count="4">
-              <button type="button" onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button>
-            </sc-for>
-          </div>
+          <sc-for list="{{ progOpts }}" as="o" hint-placeholder-count="2">
+            <button type="button" onClick="{{ o.pick }}" style="{{ o.style }}">{{ o.label }}</button>
+          </sc-for>
         </sc-if>
         <sc-if value="{{ showCap }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -1905,7 +1903,7 @@ const progressVals = (st, set) => {
     { v: String(cur.n), u: '', n: 'ΠΡΟΠΟΝΗΣΕΙΣ', d: delta(cur.n, prev.n) },
     { v: perWeek.toFixed(1).replace('.', ','), u: '/' + target, n: 'ΑΝΑ ΕΒΔΟΜΑΔΑ', d: { t: Math.min(100, Math.round(perWeek / target * 100)) + '% ΣΤΟΧΟΥ', s: 'font:700 9px/1 ' + MONO + ';letter-spacing:.04em;color:' + (perWeek >= target ? green : mute) } },
     { v: String(cur.sets), u: '', n: 'ΣΕΤ', d: delta(cur.sets, prev.sets) },
-    { v: cur.reps >= 10000 ? (cur.reps / 1000).toFixed(1) + 'k' : String(cur.reps), u: '', n: 'ΕΠΑΝΑΛΗΨΕΙΣ', d: delta(cur.reps, prev.reps) },
+    { v: cur.reps >= 10000 ? (cur.reps / 1000).toFixed(1).replace('.', ',') + 'k' : String(cur.reps), u: '', n: 'ΕΠΑΝΑΛΗΨΕΙΣ', d: delta(cur.reps, prev.reps) },
     { v: (cur.vol / 1000).toFixed(1).replace('.', ','), u: 't', n: 'ΣΥΝΟΛΙΚΟΣ ΟΓΚΟΣ', d: delta(cur.vol, prev.vol) },
     cur.dur
       ? { v: String(Math.round(cur.dur)), u: 'λεπ', n: 'ΜΕΣΗ ΔΙΑΡΚΕΙΑ', d: delta(cur.dur, prev.dur) }
@@ -1986,7 +1984,7 @@ const progressVals = (st, set) => {
   const bmx = Math.max(1, ...S.buckets.map(b => b.v));
   const volBars = S.buckets.map((b, i, a) => ({
     label: (a.length <= 8 || (a.length - 1 - i) % 2 === 0) ? fmtDM(b.a) : '',
-    val: b.v ? (b.v / 1000).toFixed(1) : '',
+    val: b.v ? (b.v / 1000).toFixed(1).replace('.', ',') : '',
     barStyle: 'width:100%;height:' + Math.max(3, Math.round(b.v / bmx * 78)) + 'px;background:' + (i === a.length - 1 ? 'linear-gradient(#ff6f8a,#FF2A52)' : 'rgba(255,255,255,.14)') + ';border-radius:3px',
     labStyle: 'font:600 8px/1 ' + MONO + ';letter-spacing:.02em;white-space:nowrap;color:' + (i === a.length - 1 ? 'rgba(255,140,165,.9)' : 'rgba(235,235,245,.3)')
   }));
@@ -2000,7 +1998,7 @@ const progressVals = (st, set) => {
     return {
       day: String(d.getDate()).padStart(2, '0'), mon: ['ΙΑΝ', 'ΦΕΒ', 'ΜΑΡ', 'ΑΠΡ', 'ΜΑΪ', 'ΙΟΥΝ', 'ΙΟΥΛ', 'ΑΥΓ', 'ΣΕΠ', 'ΟΚΤ', 'ΝΟΕ', 'ΔΕΚ'][d.getMonth()],
       name: e.name || 'Προπόνηση',
-      meta: (e.sets || 0) + ' ΣΕΤ · ' + ((e.volume || 0) / 1000).toFixed(1) + 't' + (e.dur ? ' · ' + e.dur + "'" : '') + (rated.length ? ' · ' + ['', 'ΕΥΚΟΛΗ', 'ΜΕΤΡΙΑ', 'ΔΥΣΚΟΛΗ'][Math.round(rated.reduce((a, b) => a + b, 0) / rated.length)] : ''),
+      meta: (e.sets || 0) + ' ΣΕΤ · ' + ((e.volume || 0) / 1000).toFixed(1).replace('.', ',') + 't' + (e.dur ? ' · ' + e.dur + "'" : '') + (rated.length ? ' · ' + ['', 'ΕΥΚΟΛΗ', 'ΜΕΤΡΙΑ', 'ΔΥΣΚΟΛΗ'][Math.round(rated.reduce((a, b) => a + b, 0) / rated.length)] : ''),
       prs: (e.prs || []).length ? (e.prs.length + ' PR') : '',
       hasPr: !!(e.prs || []).length,
       open, press: () => set({ openLog: open ? null : e.date }),
@@ -2032,7 +2030,7 @@ const progressVals = (st, set) => {
     hasDeltas: hasPrev,
     insights, hasInsights: insights.length > 0,
     volTitle: S.per === 1 ? 'ΟΓΚΟΣ ΑΝΑ ΕΒΔΟΜΑΔΑ (t)' : 'ΟΓΚΟΣ ΑΝΑ ' + S.per + ' ΕΒΔΟΜΑΔΕΣ (t)',
-    volTotal: (cur.vol / 1000).toFixed(1) + 't',
+    volTotal: (cur.vol / 1000).toFixed(1).replace('.', ',') + 't',
     volBars,
     heatCols, heatNote,
     groupRows, groupNote: 'ΜΕΣΟΣ ΟΡΟΣ ΣΕΤ ΑΝΑ ΕΒΔΟΜΑΔΑ',
@@ -2055,7 +2053,6 @@ class Component extends DCLogic {
     tab: 'today',
     step: 0,
     goal: (() => { try { return localStorage.getItem('liftmate.goal') || 'Δύναμη'; } catch (e) { return 'Δύναμη'; } })(),
-    days: (() => { try { return parseInt(localStorage.getItem('liftmate.days') || '4', 10) || 4; } catch (e) { return 4; } })(),
     cap: (() => { try { const raw = localStorage.getItem('liftmate.cap'); const n = parseInt(raw === null ? '20' : raw, 10); return isNaN(n) || n < 0 ? 20 : n; } catch (e) { return 20; } })(),
     rest: 0,
     mapSide: 'upper',
@@ -2402,18 +2399,20 @@ class Component extends DCLogic {
       skipBoot: () => this.setState({ screen: this._next() }),
       step: st.step,
       onIntro: st.screen === 'intro',
-      introTitle: ['Ας γνωριστούμε', 'Ποιος είναι ο στόχος σου;', 'Πόσες μέρες την εβδομάδα;', 'Όριο βάρους ανά άσκηση'][st.step],
-      introNote: ['Φτιάξε το προφίλ σου. Μόνο το όνομα είναι απαραίτητο — τα υπόλοιπα τα αλλάζεις όποτε θες.', 'Καθορίζει επαναλήψεις και ξεκούραση.', 'Το πλάνο Άνω/Κάτω δουλεύει από 2 έως 5 μέρες.', 'Ο LiftMate δεν θα σου προτείνει ποτέ πάνω από αυτό.'][st.step],
+      introTitle: ['Ας γνωριστούμε', 'Ποιος είναι ο στόχος σου;', 'Ποιο πρόγραμμα θα κάνεις;', 'Όριο βάρους ανά άσκηση'][st.step],
+      introNote: ['Φτιάξε το προφίλ σου. Μόνο το όνομα είναι απαραίτητο — τα υπόλοιπα τα αλλάζεις όποτε θες.', 'Καθορίζει επαναλήψεις και ξεκούραση.', 'Οι μέρες του προγράμματος είναι και ο εβδομαδιαίος στόχος σου. Το αλλάζεις ή φτιάχνεις δικό σου από το Πλάνο.', 'Ο LiftMate δεν θα σου προτείνει ποτέ πάνω από αυτό.'][st.step],
       introStepLabel: 'ΒΗΜΑ ' + (st.step + 1) + ' / 4',
       introDots: [0, 1, 2, 3].map(i => ({ style: 'width:' + (i === st.step ? 22 : 6) + 'px;height:3px;border-radius:2px;background:' + (i <= st.step ? '#FF2A52' : 'rgba(255,255,255,.14)') + ';transition:width .25s' })),
       goalOpts: ['Δύναμη', 'Υπερτροφία', 'Συντήρηση'].map(g => ({
         label: g, pick: () => this.setState({ goal: g }),
         style: optStyle(st.goal === g)
       })),
-      dayOpts: [2, 3, 4, 5].map(n => ({
-        label: String(n), pick: () => this.setState({ days: n }),
-        style: optStyle(st.days === n)
-      })),
+      /* Μόνο τα προγράμματα με τα όρια ασφαλείας· τα υπόλοιπα ενεργοποιούνται αργότερα από το Πλάνο, με προειδοποίηση */
+      progOpts: BOOK.order.filter(k => PROGRAMS[k] && progMeta(k).safe).map(k => {
+        const n = dayIdsOf(k).length;
+        return { label: progName(k) + ' · ' + n + (n === 1 ? ' μέρα' : ' μέρες') + ' την εβδομάδα', pick: () => this.setState({ introProg: k }),
+          style: optStyle((st.introProg || st.prog) === k) };
+      }),
       capOpts: [10, 15, 20, 25, 0].map(n => ({
         label: n ? n + ' kg' : 'Χωρίς', pick: () => this.setState({ cap: n }),
         style: optStyle(st.cap === n)
@@ -2433,11 +2432,14 @@ class Component extends DCLogic {
         }
         try {
           localStorage.setItem('liftmate.goal', st.goal);
-          localStorage.setItem('liftmate.days', String(st.days));
+          const pk = st.introProg && PROGRAMS[st.introProg] ? st.introProg : st.prog;
+          localStorage.setItem('liftmate.prog', pk);
+          localStorage.setItem('liftmate.dayId', queueDay(pk));
           localStorage.setItem('liftmate.cap', String(st.cap));
           localStorage.setItem('liftmate.onboarded', '1');
         } catch (e) {}
-        this.setState({ screen: 'dash' });
+        DATA = activeDATA();
+        this.setState({ screen: 'dash', prog: loadProg(), dayId: activeDayId(), ex: loadSets(), introProg: null });
       },
       introBack: () => this.setState(s => ({ step: Math.max(0, s.step - 1) })),
       introCta: st.step === 0 && !(st.profileName || '').trim() ? 'Γράψε το όνομά σου' : (st.step < 3 ? 'Συνέχεια' : 'Ξεκίνα'),
@@ -2764,7 +2766,7 @@ class Component extends DCLogic {
       planEx: dayIdsOf(st.prog).reduce((a, id) => a + workoutOf(st.prog, id).ex.length, 0),
       planMin: (() => {
         const mins = Math.round(dayIdsOf(st.prog).reduce((a, id) => a + workoutOf(st.prog, id).ex.reduce((b, e) => b + e.sets, 0), 0) * 2.2);
-        return mins < 60 ? '~' + mins + '′' : '~' + (mins / 60).toFixed(1) + 'ω';
+        return mins < 60 ? '~' + mins + '′' : '~' + (mins / 60).toFixed(1).replace('.', ',') + 'ω';
       })(),
       /* Οι πραγματικές μέρες του ενεργού προγράμματος — tap για να μπεις στην προπόνηση */
       planDays: (() => { const wk = new Set(uniqueSessions(thisWeekLog()).filter(e => e.prog === st.prog).map(e => e.dayId)); return dayIdsOf(st.prog).map((id) => {
@@ -2901,7 +2903,7 @@ class Component extends DCLogic {
           { m: strk + '×', n: 'ΣΕΡΙ ΕΒΔΟΜΑΔΩΝ', on: strk >= 2 },
           { m: String(log.length), n: 'ΠΡΟΠΟΝΗΣΕΙΣ', on: log.length > 0 },
           { m: String(prs), n: 'ΡΕΚΟΡ ΜΗΝΑ', on: prs > 0 },
-          { m: wkTons.toFixed(1) + 't', n: 'ΟΓΚΟΣ ΕΒΔ.', on: wkTons > 0 },
+          { m: wkTons.toFixed(1).replace('.', ',') + 't', n: 'ΟΓΚΟΣ ΕΒΔ.', on: wkTons > 0 },
           { m: Math.min(100, Math.round(week.length / target * 100)) + '%', n: 'ΤΕΛΕΙΑ ΕΒΔ.', on: week.length >= target },
           { m: String(weeks), n: 'ΕΒΔΟΜΑΔΕΣ', on: weeks > 0 }
         ];
@@ -2960,7 +2962,7 @@ class Component extends DCLogic {
           weekPct: Math.min(100, Math.round(week.length / target * 100)),
           wkSets,
           wkSetsBar: 'width:' + Math.min(100, Math.round(wkSets / setTarget * 100)) + '%;height:100%;background:#30D158',
-          wkTons: (wkVol / 1000).toFixed(1),
+          wkTons: (wkVol / 1000).toFixed(1).replace('.', ','),
           wkTonsBar: 'width:' + Math.min(100, Math.round(wkVol / bestVol * 100)) + '%;height:100%;background:#FF6F8A',
           streak: strk,
           streakBars: [0, 1, 2, 3, 4, 5].map(i => ({
@@ -2986,7 +2988,7 @@ class Component extends DCLogic {
               loadNote: !has
                 ? 'Μόλις κλείσεις προπονήσεις, εδώ θα βλέπεις τον όγκο κάθε εβδομάδας και τη μεταβολή του.'
                 : prev === 0
-                  ? 'Πρώτη εβδομάδα με καταγραφές: ' + (cur / 1000).toFixed(1) + ' τόνοι. Από την επόμενη θα βλέπεις τη μεταβολή.'
+                  ? 'Πρώτη εβδομάδα με καταγραφές: ' + (cur / 1000).toFixed(1).replace('.', ',') + ' τόνοι. Από την επόμενη θα βλέπεις τη μεταβολή.'
                   : pct > 15
                     ? 'Ο όγκος αυτής της εβδομάδας είναι ' + sign + pct + '% από την προηγούμενη. Μην ανεβάσεις κιλά.'
                     : pct < -15
@@ -3016,7 +3018,7 @@ class Component extends DCLogic {
                   hint: last ? last.name : 'καμία καταγραφή', ...chip(last ? '✓' : '', '#30D158') },
                 { label: 'ΣΕΤ ΤΕΛΕΥΤΑΙΑΣ', value: last ? last.sets : '—', unit: last ? '/ ' + (last.totalSets || last.sets) : '',
                   hint: 'σετ που καταχώρησες', ...chip('', 'rgba(235,235,245,.3)') },
-                { label: 'ΟΓΚΟΣ 4 ΕΒΔ.', value: (weeklyVol(4).reduce((a, x) => a + x.v, 0) / 1000).toFixed(1), unit: 't',
+                { label: 'ΟΓΚΟΣ 4 ΕΒΔ.', value: (weeklyVol(4).reduce((a, x) => a + x.v, 0) / 1000).toFixed(1).replace('.', ','), unit: 't',
                   hint: 'κιλά × επαναλήψεις', ...chip('', 'rgba(235,235,245,.3)') },
                 { label: 'ΡΕΚΟΡ ΜΗΝΑ', value: prs, unit: prs === 1 ? 'ρεκόρ' : 'ρεκόρ',
                   hint: 'τελευταίες 30 μέρες', ...chip(prs ? '★' : '', '#FF8098') }
